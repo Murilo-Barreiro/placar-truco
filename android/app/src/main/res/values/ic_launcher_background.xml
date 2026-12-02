@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cor "fundo" do design system: fundo do ícone adaptável e da tela de abertura -->
+    <color name="ic_launcher_background">#080A09</color>
+    <color name="fundo">#080A09</color>
+</resources>

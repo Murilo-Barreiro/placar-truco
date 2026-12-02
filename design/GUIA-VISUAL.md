@@ -1,0 +1,86 @@
+Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as pessoas leem o placar de longe, tocam rápido e de qualquer lado. Tudo aqui serve a isso: números enormes, alvos de toque grandes, poucas palavras e escuro por padrão para não ofuscar ninguém no bar.
+
+## Princípios
+
+- **O número manda.** O placar é a maior coisa da tela e não divide atenção com nada. Decoração nunca passa na frente dele.
+- **Duas duplas, duas cores.** Âmbar é sempre Nós (`nos`), azul é sempre Eles (`eles`). Azul × âmbar foi escolhido por ser seguro para daltonismo; não troque por verde × vermelho.
+- **Leitura de longe, toque de perto.** Nenhum alvo abaixo de `alvo-min` (48px). Rótulos curtos, sem frases.
+- **Escuro é o tema principal.** `escuro` é o primeiro tema e o padrão do app; `claro` existe para mesas ao ar livre e para as telas futuras. Todo componente funciona nos dois.
+
+## Voz e texto
+
+- Português do Brasil, coloquial de mesa de truco. Frases curtas, sem ponto de exclamação.
+- Caixa de frase: "Nova partida", "Desfazer última jogada", "Sirene de polícia". Nunca TUDO EM MAIÚSCULAS.
+- Nomes de dupla padrão: "Nós" e "Eles". O usuário pode trocar (até 20 caracteres).
+- Os valores dos botões são sinal + número (`+3`). Abaixo, o nome da jogada em minúsculas: truco (+3), seis (+6), nove (+9), doze (+12). O +1 não leva legenda.
+- O botão de correção é `−1`, com o sinal de menos tipográfico (U+2212), nunca o hífen. Não leva legenda.
+- Confirmações dizem a consequência: "Começar uma nova partida? O placar atual será zerado."
+- Resultado final no formato `Nós 13 x 8 Eles`, com o número de quem venceu em `nos-texto`/`eles-texto`.
+- Sem emoji na interface. Use os ícones de `assets/Icones`.
+
+## Cor
+
+- Superfícies em camadas, do mais fundo ao mais alto: `fundo` (página e barra) → `painel` (painel da dupla, cartão) → `elevado` (botões neutros) → `pressionado` (estado ativo). O tom é um preto levemente esverdeado, de feltro de mesa.
+- `linha` é só um filete de 1px entre superfícies; nunca carrega significado.
+- Texto: `texto` para tudo que importa, inclusive o número do placar; `texto-suave` para rótulos secundários. Os dois passam de 4,5:1 em `fundo`, `painel` e `elevado` nos dois temas.
+- Cada dupla tem cinco tokens. Para `nos` (e igual para `eles`): `nos` preenche (faixa da dupla, botão primário), `nos-texto` é texto e contorno na cor da dupla, `on-nos` é texto sobre `nos`, `nos-suave` é o fundo do +1, `nos-ativo` é o botão de ponto pressionado. No tema claro `nos` não tem contraste como texto, por isso existe `nos-texto`.
+- Em um componente, nunca escreva `var(--nos)` direto: marque o elemento com `data-dupla="nos"` ou `data-dupla="eles"` e use `--cor`, `--cor-texto`, `--cor-on`, `--cor-suave` e `--cor-ativo` (definidos em `components/bundle.css`).
+- `tocando` (vermelho de copas) só aparece no botão de som enquanto ele toca, sempre junto do pulso `halo-tocando` e de `aria-pressed="true"`. Não use como cor de erro.
+- `veu` escurece o placar atrás do cartão de vitória e do menu de sons.
+- O `−1` é uma correção, não uma jogada: fundo `elevado` e texto `texto-suave`, para não competir com o +1 ao lado.
+
+## Tipografia
+
+- Duas famílias, ambas com arquivo em `fonts/` (licença OFL, funcionam offline no PWA):
+  - **Barlow Condensed** (`numeros`, 600–800) para tudo que é número ou placar: `placar`, `ganho`, `vencedor`, `botao-ponto`, `placar-final`. Por ser condensada, dois dígitos cabem enormes mesmo em paisagem. Sempre com `font-variant-numeric: tabular-nums`.
+  - **Atkinson Hyperlegible** (`texto`, 400 e 700) para palavras: `nome-dupla`, `botao`, `corpo`, `som`, `legenda`. Foi desenhada para máxima legibilidade, o que importa quando se lê de longe.
+- O `placar` é fluido: `min(90cqh, 62cqw)` dentro da área do número (container query). 160px é só a referência do tamanho.
+- Pesos: 800 para números de placar, 700 para rótulos e botões, 400 só para texto corrido.
+
+## Espaço, forma e profundidade
+
+- O passo da tela de jogo é `espaco-3` (6px): gap entre painéis, entre botões e padding do placar. A tela é densa de propósito, para o número ganhar espaço.
+- `espaco-5` a `espaco-9` ficam para o cartão de vitória e para as telas futuras (histórico, configurações).
+- Raios: `raio-md` (14px) em todo botão, `raio-lg` (16px) no painel, `raio-xl` (22px) no cartão, `raio-sm` (10px) no nome, `raio-pill` na marca da dupla.
+- Profundidade de tecla: botões têm `relevo` (sombra interna de 3px embaixo). Ao pressionar, o relevo some, o botão encolhe para 96% e o fundo vai para `pressionado` (ou `cor-ativo` nos botões de ponto).
+- A única sombra externa é `cartao`, no cartão de vitória e no menu de sons.
+- Desabilitado é sempre opacidade `desabilitado` (0,35), nunca outra cor.
+
+## Movimento
+
+- Marcar ponto: o número dá um "pop" de 380ms (escala 1,14 e cor da dupla no pico) e um `+N` em `ganho` sobe e some em 800ms. Marcar não faz som; vibra 15ms no Android. No `−1` é igual, mas o `−1` que sobe é `texto-suave`.
+- Menu de sons: o painel sobe 24px (`espaco-8`) e aparece em 220ms; o véu em 200ms.
+- Som tocando: pulso de 600ms em `halo-tocando`, alternando.
+- Vitória: véu e cartão aparecem em 250ms.
+- Com `prefers-reduced-motion: reduce`, toda animação e transição é desligada.
+
+## Foco e acessibilidade
+
+- Anel de foco: 3px sólido em `foco`, afastado 2px (`outline-offset`). Passa de 14:1 em todas as superfícies.
+- O número do placar é um `<output aria-live="polite">`. Botões de ponto têm `aria-label` "Marcar 3 para Nós"; o `−1` tem "Tirar 1 de Nós" e fica desabilitado com o placar em 0 (nunca negativo).
+- Botões de som são toggles: `aria-pressed` acompanha o estado `tocando`, na barra e no menu ao mesmo tempo.
+- O cartão de vitória é `role="dialog"` com `aria-modal` e leva o foco para "Nova partida".
+- O menu de sons é `role="dialog"` com `aria-modal`; enquanto aberto, placar e barra ficam `inert`. Fecha com Esc, com o X ou tocando no véu (esse toque não marca ponto) e devolve o foco ao botão que o abriu. O botão de abrir tem `aria-label` "Todos os sons" e `aria-expanded`. O alfinete é toggle (`aria-pressed`) com `aria-label` "Fixar na barra: Espada" / "Tirar da barra: Espada".
+
+## Iconografia
+
+- Ícones de traço em grade de 24px, traço 2.2, pontas arredondadas, sempre inline como SVG com `stroke="currentColor"` para herdar a cor. Ficam em `assets/Icones`.
+- `desfazer` e `nova-partida` vêm do app. `editar`, `espada`, `sirene` e `trofeu` substituem os caracteres ✎ ⚔️ 🚨 🏆 que o app usava.
+- `sons` (alto-falante, abre o menu de sons), `alfinete` (fixar na barra), `fechar`, `telefone` (telefone antigo de mesa) e `trombone` entraram com o menu de sons. Estão em `icones/` nesta pasta.
+- `desfazer` hoje só aparece no cartão de vitória ("Desfazer última jogada").
+- O ícone do app (duas cartas, com o 4 de paus por cima) está em `assets/App`.
+
+## Layout
+
+- Retrato: os dois painéis empilhados. Paisagem: lado a lado. A barra inferior fica sempre embaixo, respeitando `safe-area-inset`.
+- Ordem da barra: botão do menu de sons à esquerda (só o ícone `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
+- Botões de ponto: linha de cima com `−1` (1 coluna) e `+1` (3 colunas, fundo `cor-suave`); linha de baixo com +3, +6, +9 e +12.
+- Em telas com menos de 520px de largura, botões de som empilham ícone sobre rótulo e as ações ficam com 62px; com 360px ou menos, ações com 56px.
+- Menu de sons: painel que sobe de baixo (`painel`, borda `linha`, `raio-xl`, sombra `cartao`, até 560px de largura) sobre o `veu`. Título "Sons", dica "Toque para tocar. Use o alfinete para deixar até 2 sons na barra." e uma linha por som: botão de tocar (ícone + nome, altura `alvo-botao`) e o alfinete (quadrado de `alvo-botao`). Alfinete fixado fica invertido: fundo `texto`, ícone `fundo`. No máximo 2 fixados; fixar um terceiro tira o fixado há mais tempo. Em telas largas, duas colunas.
+- Nada de rolar a página, selecionar texto ou menu de toque longo na tela de jogo.
+
+## Usando este sistema
+
+- Carregue `tokens.css` e `components/bundle.css`. As classes começam com `tr-` e não dependem de framework: o app é HTML, CSS e JS puros.
+- Defina o tema no `<html>` com `data-theme="escuro"` (padrão) ou `data-theme="claro"`. Para o PWA, `theme-color` e `background_color` = `fundo`.
+- Copie os arquivos de `fonts/` para o app e liste-os no cache do service worker para funcionarem offline.

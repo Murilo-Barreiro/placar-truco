@@ -1,0 +1,8 @@
+# Normaliza quebras de linha; scripts de shell precisam de LF, os .bat de CRLF
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.mp3 binary
+*.woff2 binary
+*.jar binary

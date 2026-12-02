@@ -1,0 +1,224 @@
+'use strict';
+
+// Ícones de traço 24px no estilo do design system (design/icones/), inline para
+// herdar a cor do botão. Markup fixo do próprio app: por isso pode entrar via innerHTML.
+const ICONES = {
+  espada: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v4L10.5 17.5l-4-4L17 3z"/><path d="m4.5 12.5 7 7"/><path d="m7 17-4 4"/></svg>',
+  sirene: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-5a6 6 0 0 1 12 0v5"/><path d="M4 17h16v4H4z"/><path d="M12 2v1.5M4.4 5.4l1.1 1.1M19.6 5.4l-1.1 1.1"/></svg>',
+  // telefone antigo de mesa: fone em cima, corpo com o disco
+  telefone: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5C3 7 6 5 12 5s9 2 9 4.5v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9.6a15 15 0 0 0-8 0v.9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 11.5 5.5 20h13L16 11.5"/><circle cx="12" cy="15.5" r="2"/></svg>',
+  // trombone: vara dupla e campana
+  trombone: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9H4a1.5 1.5 0 0 0 0 3h11"/><path d="M15 12H8"/><path d="M15 9.5 21 5v11.5l-6-4z"/><path d="M8 12v4h5"/></svg>',
+};
+
+// Lista de efeitos sonoros. Para adicionar um: inclua um item aqui (com um ícone em
+// ICONES), coloque o arquivo em assets/sounds/ e acrescente o caminho em ARQUIVOS no sw.js.
+const SONS = [
+  { id: 'espada', nome: 'Espada', icone: 'espada', arquivo: 'assets/sounds/espada.mp3' },
+  { id: 'sirene', nome: 'Sirene de polícia', icone: 'sirene', arquivo: 'assets/sounds/sirene.mp3' },
+  { id: 'telefone', nome: 'Telefone tocando', icone: 'telefone', arquivo: 'assets/sounds/telefone.mp3' },
+  { id: 'trombone', nome: 'Trombone triste', icone: 'trombone', arquivo: 'assets/sounds/trombone.mp3' },
+];
+
+// Sons fixados na barra da tela principal (os outros ficam no menu de sons).
+const MAX_FIXOS = 2;
+const FIXOS_PADRAO = ['espada', 'sirene'];
+const CHAVE_FIXOS = 'truco:sons-fixos';
+
+// Toca os sons com a Web Audio API: os arquivos são decodificados uma vez na
+// abertura e ficam na memória, então o som sai sem atraso (o <audio> no iOS
+// tem latência e não toca dois sons ao mesmo tempo).
+(function () {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const barra = document.getElementById('sons');
+  const ui = {
+    abrir: document.getElementById('abrir-sons'),
+    fechar: document.getElementById('fechar-sons'),
+    painel: document.getElementById('painel-sons'),
+    fundo: document.getElementById('painel-sons-fundo'),
+    lista: document.getElementById('lista-sons'),
+  };
+  if (!barra) return;
+  if (!AudioCtx) { if (ui.abrir) ui.abrir.hidden = true; return; }
+
+  // iOS 17+: toca mesmo com a chave de silencioso ligada (como um app de música).
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
+  const ctx = new AudioCtx();
+  const buffers = new Map();  // id -> AudioBuffer
+  const tocando = new Map();  // id -> AudioBufferSourceNode
+  const porId = new Map(SONS.map((s) => [s.id, s]));
+
+  // ---------- Sons fixados (salvos no aparelho) ----------
+  function lerFixos() {
+    try {
+      const salvos = JSON.parse(localStorage.getItem(CHAVE_FIXOS));
+      if (Array.isArray(salvos)) {
+        return [...new Set(salvos.filter((id) => porId.has(id)))].slice(0, MAX_FIXOS);
+      }
+    } catch { /* sem armazenamento: usa o padrão */ }
+    return FIXOS_PADRAO.slice();
+  }
+  let fixos = lerFixos();
+
+  function alternarFixo(id) {
+    if (fixos.includes(id)) {
+      fixos = fixos.filter((f) => f !== id);
+    } else {
+      fixos = [...fixos, id].slice(-MAX_FIXOS); // passou do limite: sai o fixado há mais tempo
+    }
+    try { localStorage.setItem(CHAVE_FIXOS, JSON.stringify(fixos)); } catch { /* segue só nesta sessão */ }
+    montarBarra();
+    atualizarAlfinetes();
+  }
+
+  // ---------- Áudio ----------
+  // decodeAudioData com callbacks funciona também em Safaris antigos.
+  const decodificar = (dados) => new Promise((ok, erro) => ctx.decodeAudioData(dados, ok, erro));
+
+  // O iOS/Safari só libera o áudio dentro de um gesto do usuário. No primeiro
+  // toque em qualquer lugar, retomamos o contexto e tocamos 1 amostra muda.
+  function desbloquear() {
+    ctx.resume();
+    const mudo = ctx.createBufferSource();
+    mudo.buffer = ctx.createBuffer(1, 1, 22050);
+    mudo.connect(ctx.destination);
+    mudo.start(0);
+    if (ctx.state === 'running') {
+      ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.removeEventListener(ev, desbloquear, true));
+    }
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, desbloquear, true));
+
+  // Um mesmo som pode ter botão na barra e no menu: o estado vale para todos.
+  const botoesDoSom = (id) => document.querySelectorAll(`[data-som="${id}"]`);
+
+  function marcarTocando(id, sim) {
+    botoesDoSom(id).forEach((b) => {
+      b.classList.toggle('tocando', sim);
+      b.setAttribute('aria-pressed', String(sim));
+    });
+  }
+
+  // Toque: se o som não está tocando, toca; se está, para.
+  function alternar(id) {
+    const atual = tocando.get(id);
+    if (atual) {
+      tocando.delete(id);
+      atual.stop();
+      marcarTocando(id, false);
+      return;
+    }
+    const buffer = buffers.get(id);
+    if (!buffer) return;
+    ctx.resume(); // no iOS o contexto pode ficar "interrupted" após uma ligação ou troca de app
+    const fonte = ctx.createBufferSource();
+    fonte.buffer = buffer;
+    fonte.connect(ctx.destination);
+    fonte.onended = () => {
+      // Só mexe nos botões se esta ainda for a reprodução atual (não uma já parada)
+      if (tocando.get(id) !== fonte) return;
+      tocando.delete(id);
+      marcarTocando(id, false);
+    };
+    fonte.start();
+    tocando.set(id, fonte);
+    marcarTocando(id, true);
+  }
+
+  // ---------- Botões ----------
+  function criarBotaoSom(som, classe) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = classe;
+    botao.dataset.som = som.id;
+    botao.disabled = !buffers.has(som.id); // habilita quando o arquivo terminar de carregar
+    const tocandoAgora = tocando.has(som.id);
+    botao.classList.toggle('tocando', tocandoAgora);
+    botao.setAttribute('aria-pressed', String(tocandoAgora));
+    botao.innerHTML = (ICONES[som.icone] || '') + '<span class="rotulo-som"></span>';
+    botao.querySelector('.rotulo-som').textContent = som.nome; // texto sempre via textContent
+    botao.addEventListener('click', () => alternar(som.id));
+    return botao;
+  }
+
+  function montarBarra() {
+    barra.replaceChildren(...fixos.map((id) => criarBotaoSom(porId.get(id), 'som')));
+  }
+
+  const ALFINETE = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
+
+  function montarLista() {
+    if (!ui.lista) return;
+    ui.lista.replaceChildren(...SONS.map((som) => {
+      const linha = document.createElement('div');
+      linha.className = 'som-linha';
+      const fixar = document.createElement('button');
+      fixar.type = 'button';
+      fixar.className = 'fixar';
+      fixar.dataset.fixar = som.id;
+      fixar.innerHTML = ALFINETE;
+      fixar.addEventListener('click', () => alternarFixo(som.id));
+      linha.append(criarBotaoSom(som, 'som-item'), fixar);
+      return linha;
+    }));
+    atualizarAlfinetes();
+  }
+
+  function atualizarAlfinetes() {
+    if (!ui.lista) return;
+    ui.lista.querySelectorAll('.fixar').forEach((b) => {
+      const som = porId.get(b.dataset.fixar);
+      const fixo = fixos.includes(som.id);
+      b.setAttribute('aria-pressed', String(fixo));
+      b.setAttribute('aria-label', `${fixo ? 'Tirar da barra' : 'Fixar na barra'}: ${som.nome}`);
+      b.title = fixo ? 'Na barra (toque para tirar)' : 'Fixar na barra';
+    });
+  }
+
+  // ---------- Menu de sons (painel que sobe de baixo) ----------
+  // Enquanto aberto, o resto da tela fica "inert": não recebe toque nem foco.
+  const forasDoPainel = [document.getElementById('placar'), document.querySelector('.barra')];
+
+  function abrirMenu() {
+    ui.painel.hidden = false;
+    ui.fundo.hidden = false;
+    ui.abrir.setAttribute('aria-expanded', 'true');
+    forasDoPainel.forEach((el) => { if (el) el.inert = true; });
+    const primeiro = ui.lista.querySelector('button:not(:disabled)') || ui.fechar;
+    primeiro.focus({ preventScroll: true });
+  }
+
+  function fecharMenu() {
+    if (ui.painel.hidden) return;
+    ui.painel.hidden = true;
+    ui.fundo.hidden = true;
+    ui.abrir.setAttribute('aria-expanded', 'false');
+    forasDoPainel.forEach((el) => { if (el) el.inert = false; });
+    ui.abrir.focus({ preventScroll: true });
+  }
+
+  if (ui.abrir && ui.painel && ui.fundo && ui.fechar && ui.lista) {
+    ui.abrir.addEventListener('click', abrirMenu);
+    ui.fechar.addEventListener('click', fecharMenu);
+    ui.fundo.addEventListener('click', fecharMenu);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+  }
+
+  montarBarra();
+  montarLista();
+
+  // Pré-carrega todos os sons já na abertura (offline, vêm do cache do service worker).
+  for (const som of SONS) {
+    fetch(som.arquivo)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(decodificar)
+      .then((buffer) => {
+        buffers.set(som.id, buffer);
+        botoesDoSom(som.id).forEach((b) => { b.disabled = false; });
+      })
+      .catch(() => {
+        botoesDoSom(som.id).forEach((b) => { b.title = 'Não foi possível carregar este som'; });
+      });
+  }
+})();

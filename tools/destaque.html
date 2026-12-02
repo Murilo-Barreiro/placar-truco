@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Gráfico de recursos do Google Play (1024x500). Abra servido pela raiz do projeto
+     e tire uma captura de 1024x500; o script de capturas da loja faz isso. -->
+<html lang="pt-BR" data-theme="escuro">
+<head>
+  <meta charset="utf-8">
+  <title>Destaque Google Play</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    html, body { margin: 0; width: 1024px; height: 500px; overflow: hidden; background: var(--fundo); }
+    body {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      align-items: center;
+      font-family: var(--font-texto);
+      color: var(--texto);
+    }
+    .marca { display: grid; place-items: center; }
+    .marca img { width: 300px; height: 300px; }
+    h1 {
+      margin: 0;
+      font-family: var(--font-numeros);
+      font-weight: 800;
+      font-size: 92px;
+      line-height: .95;
+      letter-spacing: -0.01em;
+    }
+    .placar {
+      margin: var(--espaco-7) 0 var(--espaco-5);
+      font-family: var(--font-numeros);
+      font-weight: 800;
+      font-size: 64px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .nos { color: var(--nos-texto); }
+    .eles { color: var(--eles-texto); }
+    .x { color: var(--texto-suave); font-weight: 600; font-size: 44px; margin: 0 var(--espaco-4); }
+    .linha { margin: 0; color: var(--texto-suave); font-size: 26px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="marca"><img src="../assets/icons/icon-512.png" alt=""></div>
+  <div>
+    <h1>Placar de Truco</h1>
+    <div class="placar"><span class="nos">11</span><span class="x">x</span><span class="eles">9</span></div>
+    <p class="linha">Truco, seis, nove e doze. Sem internet.</p>
+  </div>
+</body>
+</html>

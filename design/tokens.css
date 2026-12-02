@@ -1,0 +1,88 @@
+/* Placar de Truco — gerado de design/tokens.json. Não edite à mão: mude o tokens.json e gere de novo. */
+
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/BarlowCondensed-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/BarlowCondensed-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/BarlowCondensed-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("assets/fonts/AtkinsonHyperlegible-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("assets/fonts/AtkinsonHyperlegible-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root, [data-theme="escuro"] {
+  color-scheme: dark;
+  --fundo: #080a09;
+  --painel: #101413;
+  --elevado: #191e1c;
+  --pressionado: #232927;
+  --linha: #2f3633;
+  --texto: #eef2ee;
+  --texto-suave: #9ba69f;
+  --nos: #f2b632;
+  --nos-texto: #f2b632;
+  --on-nos: #1a1302;
+  --nos-suave: #564922;
+  --nos-ativo: #866a27;
+  --eles: #5ab4ee;
+  --eles-texto: #5ab4ee;
+  --on-eles: #03121c;
+  --eles-suave: #2b4857;
+  --eles-ativo: #3a6985;
+  --tocando: #c93636;
+  --on-tocando: #ffffff;
+  --foco: #eef2ee;
+  --veu: rgba(8, 10, 9, 0.88);
+  --halo-tocando: rgba(201, 54, 54, 0.45);
+  --relevo: inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+  --cartao: 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="claro"] {
+  color-scheme: light;
+  --fundo: #e9e7e0;
+  --painel: #f7f6f2;
+  --elevado: #e0ddd4;
+  --pressionado: #d2cfc4;
+  --linha: #bdb9ac;
+  --texto: #151917;
+  --texto-suave: #545d58;
+  --nos: #f2b632;
+  --nos-texto: #835500;
+  --on-nos: #1a1302;
+  --nos-suave: #e8cb8b;
+  --nos-ativo: #edc263;
+  --eles: #5ab4ee;
+  --eles-texto: #0a5a8c;
+  --on-eles: #03121c;
+  --eles-suave: #a4cbe0;
+  --eles-ativo: #82c0e6;
+  --tocando: #c93636;
+  --on-tocando: #ffffff;
+  --foco: #151917;
+  --veu: rgba(233, 231, 224, 0.9);
+  --halo-tocando: rgba(201, 54, 54, 0.35);
+  --relevo: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+  --cartao: 0 24px 48px rgba(40, 36, 24, 0.2);
+}
+
+:root {
+  --espaco-1: 2px;
+  --espaco-2: 4px;
+  --espaco-3: 6px;
+  --espaco-4: 8px;
+  --espaco-5: 12px;
+  --espaco-6: 16px;
+  --espaco-7: 20px;
+  --espaco-8: 24px;
+  --espaco-9: 32px;
+  --raio-sm: 10px;
+  --raio-md: 14px;
+  --raio-lg: 16px;
+  --raio-xl: 22px;
+  --raio-pill: 999px;
+  --alvo-min: 48px;
+  --alvo-ponto: 56px;
+  --alvo-acao: 58px;
+  --alvo-botao: 52px;
+  --largura-acao: 72px;
+  --desabilitado: 0.35;
+  --font-numeros: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Placar de Truco</title>
+  <meta name="description" content="Placar de truco paulista para usar na mesa. Funciona offline.">
+  <meta name="theme-color" content="#080a09">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+
+  <!-- iOS: instalação na tela inicial -->
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Truco">
+
+  <!-- As fontes começam a baixar já, sem esperar o CSS ser lido -->
+  <link rel="preload" href="assets/fonts/BarlowCondensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/AtkinsonHyperlegible-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="placar">
+    <section class="dupla" data-dupla="0" aria-labelledby="nome-0">
+      <div class="dupla-topo">
+        <button class="nome" id="nome-0" type="button" title="Toque para editar o nome"><span class="nome-texto">Nós</span><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
+        <span class="marca" aria-hidden="true"></span>
+      </div>
+      <div class="pontos-wrap"><output class="pontos" aria-live="polite">0</output></div>
+      <div class="botoes"></div>
+    </section>
+
+    <section class="dupla" data-dupla="1" aria-labelledby="nome-1">
+      <div class="dupla-topo">
+        <button class="nome" id="nome-1" type="button" title="Toque para editar o nome"><span class="nome-texto">Eles</span><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
+        <span class="marca" aria-hidden="true"></span>
+      </div>
+      <div class="pontos-wrap"><output class="pontos" aria-live="polite">0</output></div>
+      <div class="botoes"></div>
+    </section>
+
+    <div id="vitoria" class="vitoria" role="dialog" aria-modal="true" aria-labelledby="vitoria-nome" hidden>
+      <div class="cartao" data-dupla="0">
+        <svg class="icone trofeu" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v4"/><path d="M8 21h8l-1-4H9z"/></svg>
+        <p class="rotulo">Vitória de</p>
+        <h2 id="vitoria-nome" class="vencedor"></h2>
+        <p id="vitoria-final" class="final"></p>
+        <div class="acoes-vitoria">
+          <button id="vitoria-nova" class="btn primario" type="button">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Nova partida
+          </button>
+          <button id="vitoria-desfazer" class="btn" type="button">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            Desfazer última jogada
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="barra">
+    <button id="abrir-sons" class="acao acao-icone" type="button" aria-label="Todos os sons" title="Todos os sons" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-sons">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>
+    </button>
+    <div id="sons" class="sons" aria-label="Sons fixados"></div>
+    <button id="nova" class="acao" type="button">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span>Nova partida</span>
+    </button>
+  </footer>
+
+  <!-- Menu de sons: todos os efeitos; o alfinete escolhe os 2 que ficam na barra -->
+  <div id="painel-sons-fundo" class="painel-fundo" hidden></div>
+  <section id="painel-sons" class="painel-sons" role="dialog" aria-modal="true" aria-labelledby="painel-sons-titulo" hidden>
+    <div class="painel-topo">
+      <h2 id="painel-sons-titulo" class="painel-titulo">Sons</h2>
+      <button id="fechar-sons" class="fechar" type="button" aria-label="Fechar">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p class="painel-dica">Toque para tocar. Use o alfinete para deixar até 2 sons na barra.</p>
+    <div id="lista-sons" class="lista-sons"></div>
+  </section>
+
+  <script src="sounds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

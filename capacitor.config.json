@@ -1,0 +1,15 @@
+{
+  "appId": "br.app.placardetruco",
+  "appName": "Placar de Truco",
+  "webDir": "www",
+  "backgroundColor": "#080a09",
+  "android": {
+    "backgroundColor": "#080a09"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

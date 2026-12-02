@@ -1,0 +1,566 @@
+/* Placar de Truco — estilos do app.
+   Cores, espaços, raios, sombras, alvos e famílias vêm de tokens.css.
+   Os tamanhos de fonte seguem design/componentes-referencia.css (o tokens.css
+   ainda não tem tokens de tamanho de tipo). */
+
+/* ---------- Base ---------- */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--font-texto);
+  -webkit-font-smoothing: antialiased;
+  /* Uso na mesa: nada de puxar para atualizar, selecionar texto ou menu de toque longo */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation; /* sem atraso nem zoom de toque duplo */
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  opacity: var(--desabilitado);
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.icone {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Cor da dupla: componentes só usam --cor* ---------- */
+
+:root, [data-dupla="0"] {
+  --cor: var(--nos);
+  --cor-texto: var(--nos-texto);
+  --cor-on: var(--on-nos);
+  --cor-suave: var(--nos-suave);
+  --cor-ativo: var(--nos-ativo);
+}
+[data-dupla="1"] {
+  --cor: var(--eles);
+  --cor-texto: var(--eles-texto);
+  --cor-on: var(--on-eles);
+  --cor-suave: var(--eles-suave);
+  --cor-ativo: var(--eles-ativo);
+}
+
+/* ---------- Placar ---------- */
+
+#placar {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--espaco-3);
+  padding: var(--espaco-3);
+}
+@media (orientation: landscape) {
+  #placar { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+}
+
+.dupla {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  padding: var(--espaco-3) var(--espaco-4) var(--espaco-4);
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-lg);
+}
+
+/* Identidade da dupla: a "marca" (pílula colorida) sob o nome */
+.dupla-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-width: 0;
+}
+.marca {
+  width: 28px;
+  height: 4px;
+  border-radius: var(--raio-pill);
+  background: var(--cor);
+}
+
+/* ---------- Nome da dupla ---------- */
+
+.nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  max-width: 100%;
+  padding: var(--espaco-2) var(--espaco-5);
+  background: none;
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto);
+  font-size: clamp(18px, 4.5vmin, 24px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.nome[hidden] { display: none; } /* o JS esconde o botão enquanto o campo está aberto */
+.nome-texto {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nome .icone {
+  width: .75em;
+  height: .75em;
+  color: var(--texto-suave);
+}
+.nome:active { background: var(--elevado); }
+
+.nome-input {
+  width: min(100%, 14em);
+  padding: var(--espaco-2) 10px;
+  border: 2px solid var(--cor-texto);
+  border-radius: var(--raio-sm);
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: max(16px, min(4.5vmin, 24px)); /* >= 16px evita o zoom automático do iOS */
+  font-weight: 700;
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- Número do placar ---------- */
+
+/* A área do número é um "container": a fonte acompanha o espaço disponível,
+   em retrato e paisagem, com 1 ou 2 dígitos. */
+.pontos-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.pontos {
+  font-family: var(--font-numeros);
+  font-size: 22vmin;              /* fallback sem container queries */
+  font-size: min(90cqh, 62cqw);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+.pontos.pop { animation: pop .38s ease-out; }
+@keyframes pop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.14); color: var(--cor-texto); }
+  100% { transform: scale(1); }
+}
+
+/* "+3" que sobe e some ao marcar ponto */
+.ganho {
+  position: absolute;
+  top: 4%;
+  right: 8%;
+  font-family: var(--font-numeros);
+  font-size: clamp(22px, 8vmin, 56px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+  pointer-events: none;
+  animation: subir .8s ease-out forwards;
+}
+.ganho.perda { color: var(--texto-suave); }
+@keyframes subir {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-40%); }
+}
+
+/* ---------- Botões de ponto ---------- */
+
+/* +1 ocupa a linha inteira (é o mais usado); +3 +6 +9 +12 embaixo */
+.botoes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espaco-3);
+}
+.ponto {
+  height: var(--alvo-ponto);
+  height: clamp(var(--alvo-min), 8dvh, 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+  font-family: var(--font-numeros);
+  font-size: clamp(22px, 3.2vmax, 32px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: transform .06s, background-color .12s;
+}
+.ponto-nome {
+  font-family: var(--font-texto);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.15;
+  color: var(--texto-suave);
+  text-transform: lowercase;
+}
+/* Linha de cima: −1 (uma coluna) e +1 (as outras três) */
+.ponto[data-valor="1"] {
+  grid-column: 2 / -1;
+  background: var(--cor-suave);
+}
+.ponto.tirar { color: var(--texto-suave); } /* correção: discreto, para não competir com o +1 */
+.ponto:not(:disabled):active {
+  transform: scale(.96);
+  box-shadow: none;
+  background: var(--cor-ativo);
+}
+.ponto:not(:disabled):active .ponto-nome { color: var(--texto); }
+
+/* ---------- Tela de vitória ---------- */
+
+.vitoria {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--espaco-6);
+  background: var(--veu);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: aparecer .25s ease-out;
+}
+.vitoria[hidden] { display: none; }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+/* Na referência os 420px/560px são a largura do conteúdo (sem padding e borda);
+   aqui o box-sizing é border-box, então somamos padding + borda para chegar ao
+   mesmo tamanho sem passar de 100% em telas estreitas. */
+.cartao {
+  width: min(100%, calc(420px + 2 * var(--espaco-7) + 4px));
+  padding: var(--espaco-7);
+  border-radius: var(--raio-xl);
+  background: var(--painel);
+  border: 2px solid var(--cor-texto);
+  box-shadow: var(--cartao);
+  text-align: center;
+}
+.trofeu {
+  display: block;
+  margin: 0 auto;
+  width: 44px;
+  height: 44px;
+  color: var(--cor-texto);
+  stroke-width: 1.8;
+}
+.rotulo {
+  margin: var(--espaco-4) 0 0;
+  color: var(--texto-suave);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.vencedor {
+  margin: var(--espaco-1) 0 var(--espaco-3);
+  font-family: var(--font-numeros);
+  font-size: clamp(36px, 10vmin, 56px);
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+}
+.final {
+  margin: 0 0 var(--espaco-6);
+  font-family: var(--font-numeros);
+  font-size: clamp(22px, 5vmin, 28px);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.final b { font-weight: 800; color: var(--cor-texto); }
+.acoes-vitoria { display: grid; gap: var(--espaco-5); }
+
+.btn {
+  width: 100%;
+  min-height: var(--alvo-botao);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-4);
+  padding: 10px var(--espaco-6);
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+  color: var(--texto);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.btn .icone { width: 20px; height: 20px; }
+.btn:not(:disabled):active {
+  transform: scale(.97);
+  box-shadow: none;
+  background: var(--pressionado);
+}
+.btn.primario { background: var(--cor); color: var(--cor-on); }
+.btn.primario:not(:disabled):active { background: var(--cor); filter: brightness(.9); }
+
+/* Celular deitado: cartão mais baixo, botões lado a lado */
+@media (max-height: 500px) {
+  .vitoria { overflow-y: auto; } /* garantia em telas muito baixas */
+  .cartao { width: min(100%, calc(560px + 2 * var(--espaco-6) + 4px)); padding: var(--espaco-5) var(--espaco-6); }
+  .trofeu { width: 32px; height: 32px; }
+  .acoes-vitoria { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Barra inferior: menu de sons, sons fixados, nova partida ---------- */
+
+.barra {
+  display: flex;
+  gap: var(--espaco-3);
+  padding: 0 var(--espaco-3) calc(var(--espaco-3) + env(safe-area-inset-bottom));
+}
+
+.acao {
+  flex: 0 0 auto;
+  width: var(--largura-acao);
+  min-height: var(--alvo-acao);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-1);
+  padding: var(--espaco-2);
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+  color: var(--texto-suave);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.15;
+}
+.acao:not(:disabled):active {
+  transform: scale(.96);
+  box-shadow: none;
+  background: var(--pressionado);
+  color: var(--texto);
+}
+
+.sons {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--espaco-3);
+  overflow-x: auto;      /* se a lista de sons crescer, rola de lado */
+  scrollbar-width: none;
+  /* espaço para o anel de foco e o halo não serem cortados pela rolagem */
+  margin: calc(-1 * var(--espaco-3));
+  padding: var(--espaco-3);
+}
+.som {
+  flex: 1 0 84px;
+  min-height: var(--alvo-acao);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-4);
+  padding: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+}
+.som .icone { width: 24px; height: 24px; }
+.som:not(:disabled):active {
+  transform: scale(.96);
+  box-shadow: none;
+  background: var(--pressionado);
+}
+.som.tocando, .som[aria-pressed="true"],
+.som-item.tocando, .som-item[aria-pressed="true"] {
+  background: var(--tocando);
+  color: var(--on-tocando);
+  box-shadow: none;
+  animation: pulsar .6s ease-in-out infinite alternate;
+}
+@keyframes pulsar {
+  from { box-shadow: 0 0 0 0 var(--halo-tocando); }
+  to   { box-shadow: 0 0 0 5px var(--halo-tocando); }
+}
+
+/* Botão do menu de sons: só o ícone */
+.acao.acao-icone { width: var(--alvo-botao); }
+.acao-icone .icone { width: 24px; height: 24px; }
+.acao-icone[aria-expanded="true"] { background: var(--pressionado); color: var(--texto); }
+
+/* Celular em retrato: ícone em cima do rótulo, para caber "Sirene de polícia" */
+@media (max-width: 520px) {
+  .acao { width: 62px; }
+  .som {
+    flex: 1 0 70px;
+    flex-direction: column;
+    gap: var(--espaco-1);
+    font-size: 12px;
+    text-align: center;
+  }
+}
+/* Telas bem estreitas (320px): tudo um pouco mais justo para caber sem rolar */
+@media (max-width: 360px) {
+  .acao { width: 56px; }
+  .som { flex-basis: 56px; padding: var(--espaco-2); }
+}
+
+/* ---------- Menu de sons (painel que sobe de baixo) ---------- */
+
+.painel-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--veu);
+  animation: aparecer .2s ease-out;
+}
+.painel-sons {
+  position: fixed;
+  z-index: 21;
+  left: var(--espaco-3);
+  right: var(--espaco-3);
+  bottom: calc(var(--espaco-3) + env(safe-area-inset-bottom));
+  max-width: 560px;
+  max-height: calc(100% - 2 * var(--espaco-6));
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--espaco-5);
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-xl);
+  box-shadow: var(--cartao);
+  animation: subir-painel .22s ease-out;
+}
+.painel-fundo[hidden], .painel-sons[hidden] { display: none; }
+@keyframes subir-painel {
+  from { opacity: 0; transform: translateY(var(--espaco-8)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.painel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-4);
+}
+.painel-titulo {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.fechar {
+  width: var(--alvo-min);
+  height: var(--alvo-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--raio-md);
+  background: none;
+  color: var(--texto-suave);
+}
+.fechar:active { background: var(--elevado); color: var(--texto); }
+.painel-dica {
+  margin: var(--espaco-1) 0 var(--espaco-5);
+  color: var(--texto-suave);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.lista-sons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--espaco-3);
+}
+.som-linha { display: flex; gap: var(--espaco-3); }
+.som-item, .fixar {
+  min-height: var(--alvo-botao);
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+}
+.som-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-4);
+  padding: var(--espaco-2) var(--espaco-5);
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+.som-item .icone { width: 24px; height: 24px; }
+.fixar {
+  flex: none;
+  width: var(--alvo-botao);
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
+}
+.fixar .icone { width: 20px; height: 20px; }
+/* Fixado: invertido (fundo claro), para ler de longe quais estão na barra */
+.fixar[aria-pressed="true"] { background: var(--texto); color: var(--fundo); }
+.som-item:not(:disabled):active, .fixar:active {
+  transform: scale(.96);
+  box-shadow: none;
+}
+.som-item:not(:disabled):active { background: var(--pressionado); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

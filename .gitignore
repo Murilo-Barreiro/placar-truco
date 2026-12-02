@@ -1,0 +1,14 @@
+# Dependências e arquivos gerados
+node_modules/
+www/
+
+# Configurações locais do Claude
+.claude/
+
+# Assinatura do app Android: NUNCA versionar (guarde cópia de segurança fora do Git)
+android/keystore.properties
+*.jks
+*.keystore
+
+# Saída do tools/gerar_sons.py (versões sintéticas, não usadas pelo app)
+tools/sinteticos/
