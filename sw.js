@@ -3,7 +3,7 @@
 // Versionamento do cache: ao publicar qualquer mudança nos arquivos abaixo,
 // aumente VERSAO. O navegador instala o novo service worker, baixa tudo de novo
 // e apaga o cache antigo; a nova versão aparece na próxima vez que o app abrir.
-const VERSAO = 'v6';
+const VERSAO = 'v8';
 const PREFIXO = 'placar-truco-';
 const CACHE = PREFIXO + VERSAO;
 
@@ -14,6 +14,8 @@ const ARQUIVOS = [
   './',
   'tokens.css',
   'styles.css',
+  'paineis.js',
+  'ajustes.js',
   'app.js',
   'sounds.js',
   'manifest.webmanifest',
@@ -27,6 +29,9 @@ const ARQUIVOS = [
   'assets/sounds/sirene.mp3',
   'assets/sounds/telefone.mp3',
   'assets/sounds/trombone.mp3',
+  'assets/sounds/tambor.mp3',
+  'assets/sounds/buzina.mp3',
+  'assets/sounds/tensao.mp3',
   'assets/fonts/BarlowCondensed-600.woff2',
   'assets/fonts/BarlowCondensed-700.woff2',
   'assets/fonts/BarlowCondensed-800.woff2',

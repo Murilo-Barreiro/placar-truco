@@ -22,6 +22,16 @@
   <link rel="preload" href="assets/fonts/AtkinsonHyperlegible-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="styles.css">
+
+  <!-- Aplica o tema salvo antes de desenhar a página (evita piscar escuro no tema claro).
+       O resto da lógica de tema fica em ajustes.js. -->
+  <script>
+    try {
+      var tema = (JSON.parse(localStorage.getItem('truco:ajustes')) || {}).tema;
+      if (tema === 'auto') tema = matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro';
+      if (tema === 'claro') document.documentElement.dataset.theme = 'claro';
+    } catch (e) { /* sem armazenamento: fica no escuro */ }
+  </script>
 </head>
 <body>
   <main id="placar">
@@ -64,6 +74,9 @@
   </main>
 
   <footer class="barra">
+    <button id="abrir-ajustes" class="acao acao-icone" type="button" aria-label="Ajustes" title="Ajustes" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-ajustes">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+    </button>
     <button id="abrir-sons" class="acao acao-icone" type="button" aria-label="Todos os sons" title="Todos os sons" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-sons">
       <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>
     </button>
@@ -87,6 +100,77 @@
     <div id="lista-sons" class="lista-sons"></div>
   </section>
 
+  <!-- Ajustes: barra lateral flutuante que entra pela esquerda -->
+  <div id="painel-ajustes-fundo" class="painel-fundo" hidden></div>
+  <aside id="painel-ajustes" class="painel-ajustes" role="dialog" aria-modal="true" aria-labelledby="painel-ajustes-titulo" hidden>
+    <div class="painel-topo">
+      <h2 id="painel-ajustes-titulo" class="painel-titulo">Ajustes</h2>
+      <button id="fechar-ajustes" class="fechar" type="button" aria-label="Fechar">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <section class="ajustes-grupo" aria-labelledby="grupo-partida">
+      <h3 id="grupo-partida" class="ajustes-grupo-titulo">Partida</h3>
+      <div class="ajuste">
+        <span class="ajuste-texto">
+          <span id="rotulo-alvo" class="ajuste-nome">Pontos para vencer</span>
+          <span class="ajuste-dica">Vale para a partida atual e as próximas</span>
+        </span>
+        <div class="passo" role="group" aria-labelledby="rotulo-alvo">
+          <button id="alvo-menos" class="passo-botao" type="button" aria-label="Menos 1 ponto">&minus;</button>
+          <output id="alvo-valor" class="passo-valor" aria-live="polite">12</output>
+          <button id="alvo-mais" class="passo-botao" type="button" aria-label="Mais 1 ponto">+</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="grupo-aparencia">
+      <h3 id="grupo-aparencia" class="ajustes-grupo-titulo">Aparência</h3>
+      <div class="ajuste ajuste-coluna">
+        <span id="rotulo-tema" class="ajuste-nome">Tema</span>
+        <div class="segmentado" role="group" aria-labelledby="rotulo-tema">
+          <button type="button" data-tema="auto" aria-pressed="false">Automático</button>
+          <button type="button" data-tema="escuro" aria-pressed="true">Escuro</button>
+          <button type="button" data-tema="claro" aria-pressed="false">Claro</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="grupo-som">
+      <h3 id="grupo-som" class="ajustes-grupo-titulo">Som</h3>
+      <div class="ajuste ajuste-coluna">
+        <label class="ajuste-linha" for="volume">
+          <span class="ajuste-nome">Volume dos efeitos</span>
+          <output id="volume-valor" class="ajuste-valor" for="volume">100%</output>
+        </label>
+        <input id="volume" class="faixa" type="range" min="0" max="100" step="5" value="100">
+      </div>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="grupo-mesa">
+      <h3 id="grupo-mesa" class="ajustes-grupo-titulo">Mesa</h3>
+      <button class="ajuste interruptor" type="button" role="switch" data-ajuste="vibrar" aria-checked="true">
+        <span class="ajuste-texto">
+          <span class="ajuste-nome">Vibrar ao marcar ponto</span>
+          <span class="ajuste-dica">No iPhone, o navegador não vibra</span>
+        </span>
+        <span class="chave" aria-hidden="true"></span>
+      </button>
+      <button class="ajuste interruptor" type="button" role="switch" data-ajuste="telaLigada" aria-checked="true">
+        <span class="ajuste-texto">
+          <span class="ajuste-nome">Manter a tela ligada</span>
+          <span class="ajuste-dica">Enquanto a partida está em andamento</span>
+        </span>
+        <span class="chave" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <button id="restaurar-ajustes" class="btn" type="button">Restaurar padrões</button>
+  </aside>
+
+  <script src="paineis.js"></script>
+  <script src="ajustes.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
 </body>

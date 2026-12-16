@@ -13,6 +13,9 @@ crédito abaixo é cortesia). Licença conferida na página de cada som em dezem
 | `sirene.mp3` | [police siren.wav](https://freesound.org/people/vlammenos/sounds/52906/) | vlammenos | Primeiros 7,5 s, com o som sumindo no fim |
 | `telefone.mp3` | [Telephone Ring (old German W48)](https://freesound.org/people/meisterleise/sounds/332073/) | meisterleise | O toque gravado repetido 3 vezes, com pausas (8,2 s) |
 | `trombone.mp3` | [wah wah sad trombone.wav](https://freesound.org/people/kirbydx/sounds/175409/) | kirbydx | Silêncios cortados (4,7 s) |
+| `tambor.mp3` | [drumroll.wav](https://freesound.org/people/adriann/sounds/191718/) | adriann | Silêncios cortados (6 s, crescendo com prato no fim) |
+| `buzina.mp3` | [Wrong Answer](https://freesound.org/people/-Andreas/sounds/648462/) | -Andreas | Silêncios cortados (1,1 s) |
+| `tensao.mp3` | [Dun Dun Duuun v.01](https://freesound.org/people/divenorth/sounds/215558/) | divenorth | Silêncios cortados (4,7 s) |
 
 Em todos: mixados para mono, volume igualado entre os sons (pico máximo de -1 dBFS) e
 codificados em MP3 de 128 kbps a partir da prévia em alta qualidade do Freesound.

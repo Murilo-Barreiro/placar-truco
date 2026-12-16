@@ -3,7 +3,7 @@
 // ---------- Regras ----------
 const VALORES = [1, 3, 6, 9, 12];
 const VALOR_TIRAR = -1; // botão −1 de cada dupla, para corrigir o placar (nunca abaixo de 0)
-const PONTOS_PARA_VENCER = 12;
+// Pontos para vencer: vêm dos ajustes (padrão 12) e ficam guardados na partida (partida.alvo).
 const NOMES_PADRAO = ['Nós', 'Eles'];
 // Legenda sob o valor do botão (o +1 não tem)
 const NOMES_JOGADA = { 3: 'truco', 6: 'seis', 9: 'nove', 12: 'doze' };
@@ -21,6 +21,7 @@ const Nativo = window.Capacitor && window.Capacitor.isNativePlatform && window.C
   : null;
 
 function vibrar() {
+  if (!Ajustes.valores.vibrar) return;
   if (Nativo) Nativo.haptics.vibrate({ duration: 15 }).catch(() => {});
   else if (navigator.vibrate) navigator.vibrate(15);
 }
@@ -41,7 +42,7 @@ function gravar(chave, valor) {
 // com o −1 entra como valor -1. O placar é sempre calculado a partir dela: desfazer =
 // remover a última jogada, e a lista já serve de base para o histórico da versão 2.
 function novaPartida() {
-  return { iniciadaEm: new Date().toISOString(), jogadas: [] };
+  return { iniciadaEm: new Date().toISOString(), alvo: Ajustes.valores.alvo, jogadas: [] };
 }
 
 function carregarPartida() {
@@ -49,7 +50,10 @@ function carregarPartida() {
   const valida = p && Array.isArray(p.jogadas) && p.jogadas.every(
     (j) => j && (j.dupla === 0 || j.dupla === 1) && (VALORES.includes(j.valor) || j.valor === VALOR_TIRAR)
   );
-  return valida ? p : novaPartida();
+  if (!valida) return novaPartida();
+  // Partidas salvas antes do ajuste de pontos não têm "alvo": usam o ajuste atual
+  if (!Number.isInteger(p.alvo) || p.alvo < Ajustes.ALVO_MIN || p.alvo > Ajustes.ALVO_MAX) p.alvo = Ajustes.valores.alvo;
+  return p;
 }
 
 function carregarNomes() {
@@ -68,10 +72,13 @@ function calcularPlacar() {
   return placar;
 }
 
-// Sem teto: o placar mostra o valor real (ex.: 10 + 3 = 13). A partida acaba em 12 ou mais.
+// Sem teto: o placar mostra o valor real (ex.: 10 + 3 = 13). A partida acaba quando uma
+// dupla chega ao alvo (12 por padrão) ou mais. Se o alvo for baixado no meio do jogo e as
+// duas duplas já passarem dele, vence quem tem mais; empatadas, o próximo ponto decide.
 function calcularVencedor(placar) {
-  if (placar[0] >= PONTOS_PARA_VENCER) return 0;
-  if (placar[1] >= PONTOS_PARA_VENCER) return 1;
+  const passou = [0, 1].filter((i) => placar[i] >= partida.alvo);
+  if (passou.length === 1) return passou[0];
+  if (passou.length === 2 && placar[0] !== placar[1]) return placar[0] > placar[1] ? 0 : 1;
   return null;
 }
 
@@ -141,6 +148,17 @@ secoes.forEach((secao, dupla) => {
 });
 
 ui.vitoriaDesfazer.addEventListener('click', desfazer);
+
+// Ajustes que mexem na partida
+Ajustes.aoMudar((chave, valor) => {
+  if (chave === 'alvo') {
+    partida.alvo = valor; // vale também para a partida em andamento
+    gravar(CHAVE_PARTIDA, partida);
+    render();
+  } else if (chave === 'telaLigada') {
+    atualizarTelaLigada();
+  }
+});
 ui.vitoriaNova.addEventListener('click', reiniciar);
 ui.nova.addEventListener('click', () => {
   const emAndamento = partida.jogadas.length > 0 && calcularVencedor(calcularPlacar()) === null;
@@ -245,25 +263,26 @@ function editarNome(dupla) {
 }
 
 // ---------- Tela sempre ligada (Screen Wake Lock) ----------
-// Mantém a tela acesa enquanto a partida está em andamento. O navegador solta o
-// bloqueio quando a aba fica oculta, então pedimos de novo ao voltar.
+// Mantém a tela acesa enquanto a partida está em andamento (se o ajuste estiver ligado).
+// O navegador solta o bloqueio quando a aba fica oculta, então pedimos de novo ao voltar.
 let bloqueioTela = null;
 let pedindoBloqueio = false;
 let telaNativaLigada = null; // estado já pedido ao plugin nativo
+
+const deveFicarLigada = () => Ajustes.valores.telaLigada && calcularVencedor(calcularPlacar()) === null;
 
 async function atualizarTelaLigada() {
   if (Nativo) {
     // No app nativo a tela fica ligada pela própria janela (FLAG_KEEP_SCREEN_ON):
     // não é solta ao trocar de app, então só muda quando a partida começa/termina.
-    const querLigada = calcularVencedor(calcularPlacar()) === null;
+    const querLigada = deveFicarLigada();
     if (querLigada === telaNativaLigada) return;
     telaNativaLigada = querLigada;
     (querLigada ? Nativo.tela.keepAwake() : Nativo.tela.allowSleep()).catch(() => { telaNativaLigada = null; });
     return;
   }
   if (!('wakeLock' in navigator) || pedindoBloqueio) return;
-  const querLigada = document.visibilityState === 'visible' &&
-    calcularVencedor(calcularPlacar()) === null;
+  const querLigada = document.visibilityState === 'visible' && deveFicarLigada();
   pedindoBloqueio = true;
   try {
     if (querLigada && !bloqueioTela) {

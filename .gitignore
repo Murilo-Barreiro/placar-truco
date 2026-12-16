@@ -12,3 +12,6 @@ android/keystore.properties
 
 # Saída do tools/gerar_sons.py (versões sintéticas, não usadas pelo app)
 tools/sinteticos/
+
+# Capturas de tela geradas pelos testes
+tests/capturas/

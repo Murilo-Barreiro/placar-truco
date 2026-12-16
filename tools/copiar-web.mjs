@@ -12,6 +12,8 @@ const ARQUIVOS = [
   'index.html',
   'tokens.css',
   'styles.css',
+  'paineis.js',
+  'ajustes.js',
   'app.js',
   'sounds.js',
   'assets/fonts',

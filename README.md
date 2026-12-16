@@ -8,8 +8,8 @@ empacotado com o Capacitor (veja "App Android").
 
 ## Como funciona
 
-- A partida termina quando uma dupla chega a **12 pontos ou mais**. O placar mostra
-  o valor real, sem teto: 10 + 3 = **13**, 10 + 6 = **16** (o máximo possível é 23).
+- A partida termina quando uma dupla chega aos **pontos para vencer** (12 por padrão, de 3 a 30
+  nos ajustes) ou mais. O placar mostra o valor real, sem teto: 10 + 3 = **13**, 10 + 6 = **16**.
 - **−1** em cada dupla corrige o placar (um ponto por toque, nunca abaixo de 0). Fica na
   linha do +1 e entra na lista de jogadas como `valor: -1`.
 - Na tela de vitória, **Desfazer última jogada** reabre a partida (corrige um toque errado
@@ -18,10 +18,17 @@ empacotado com o Capacitor (veja "App Android").
 - A partida em andamento é salva sozinha (`localStorage`). Se a página recarregar ou
   fechar, ela continua de onde parou. Isso não é histórico: só a partida atual fica guardada.
 - Com a partida em andamento, a tela fica sempre ligada (Screen Wake Lock, quando o
-  navegador suporta) e os botões de ponto vibram de leve (Android).
+  navegador suporta) e os botões de ponto vibram de leve (Android). Os dois podem ser
+  desligados nos ajustes.
+- **Ajustes** (ícone de controles, na ponta esquerda da barra): barra lateral flutuante com
+  pontos para vencer, tema (Automático, Escuro ou Claro), volume dos efeitos, vibração, tela
+  ligada e "Restaurar padrões". Ficam salvos no aparelho (`truco:ajustes`). Mudar os pontos
+  para vencer vale também para a partida em andamento: se baixar para menos do que uma dupla
+  já tem, a partida termina na hora (e o Desfazer da vitória continua valendo); se as duas
+  passarem do novo alvo empatadas, o próximo ponto decide.
 - Sons: toque para tocar e toque de novo para parar. Marcar pontos não faz som.
   O botão de alto-falante na barra abre o menu com todos os sons (Espada, Sirene de polícia,
-  Telefone tocando e Trombone triste). No menu, o alfinete escolhe os até 2 sons que ficam
+  Telefone tocando, Trombone triste, Rufar de tambor, Buzina de erro e Tensão). No menu, o alfinete escolhe os até 2 sons que ficam
   na barra (padrão: Espada e Sirene); ao fixar um terceiro, sai o fixado há mais tempo. A
   escolha fica salva no aparelho (`truco:sons-fixos`).
 
@@ -171,8 +178,10 @@ index.html             página única
 tokens.css             tokens do design system (cores dos temas, espaços, raios, fontes);
                        gerado de design/tokens.json, não edite à mão
 styles.css             visual dos componentes, só com variáveis de tokens.css
+paineis.js             abrir/fechar dos painéis flutuantes (menu de sons e ajustes)
+ajustes.js             ajustes salvos no aparelho, tema e a barra lateral de ajustes
 app.js                 estado da partida, placar, desfazer, nomes, tela ligada
-sounds.js              lista de sons, pré-carregamento e reprodução (Web Audio)
+sounds.js              lista de sons, sons fixados, volume e reprodução (Web Audio)
 sw.js                  service worker: cache para uso offline, com versão
 manifest.webmanifest   dados de instalação do PWA
 assets/icons/          ícones (normal, maskable e apple-touch-icon)
@@ -187,12 +196,42 @@ package.json           Capacitor e plugins (só para o app Android)
 capacitor.config.json  configuração do app Android (ID, nome, barras do sistema)
 android/               projeto Android gerado pelo Capacitor
 loja/                  material do Google Play: textos, ícone, destaque e capturas
+tests/                 testes de ponta a ponta (npm test)
 CREDITS.md             origem e licença dos sons, ícones e fontes
 ```
 
 A partida fica salva em `localStorage` na chave `truco:partida`, como uma lista de jogadas
 (`{ dupla, valor, horario }`). O placar é sempre calculado a partir dessa lista. Essa mesma
 lista será a base do histórico na versão 2.
+
+## Testes
+
+Testes de ponta a ponta num navegador de verdade, em `tests/app.test.mjs`. Na raiz do projeto:
+
+```
+npm install
+```
+
+```
+npm test
+```
+
+Usam o Microsoft Edge instalado no PC (o `playwright-core` não baixa navegador; para usar o
+Chrome: `$env:NAVEGADOR="chrome"; npm test`). O próprio teste sobe um servidor local e confere,
+em cerca de 1 minuto:
+
+- **placar:** 10 + 3 = 13 e 10 + 6 = 16 encerram, desfazer na vitória, −1, nomes, nova partida,
+  salvamento ao recarregar;
+- **layout:** placares de 0 a 23 cabem em retrato, paisagem e 320 px, junto com a barra e a vitória;
+- **sons:** todos decodificam, tocam e param, menu de sons, fixar (sai o mais antigo), fechar sem
+  marcar ponto;
+- **ajustes:** pontos para vencer, tema claro/automático, volume, vibração, restaurar padrões;
+- **app nativo (simulado):** vibração e tela ligada pelos plugins, sem service worker;
+- **acessibilidade:** anel de foco, nenhum emoji, `aria-label` dos botões;
+- **offline e instalação:** service worker com todos os arquivos, instalável, e o app abrindo
+  com o servidor **desligado**.
+
+Capturas de tela ficam em `tests/capturas/` (fora do Git). Rode antes de cada `git push`.
 
 ## Compatibilidade
 

@@ -66,14 +66,17 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 
 - Ícones de traço em grade de 24px, traço 2.2, pontas arredondadas, sempre inline como SVG com `stroke="currentColor"` para herdar a cor. Ficam em `assets/Icones`.
 - `desfazer` e `nova-partida` vêm do app. `editar`, `espada`, `sirene` e `trofeu` substituem os caracteres ✎ ⚔️ 🚨 🏆 que o app usava.
-- `sons` (alto-falante, abre o menu de sons), `alfinete` (fixar na barra), `fechar`, `telefone` (telefone antigo de mesa) e `trombone` entraram com o menu de sons. Estão em `icones/` nesta pasta.
+- `sons` (alto-falante, abre o menu de sons), `alfinete` (fixar na barra), `fechar`, `telefone` (telefone antigo de mesa) e `trombone` entraram com o menu de sons; depois vieram `tambor` (caixa com baquetas), `buzina` ("X" de resposta errada) e `tensao` (triângulo de alerta). Estão em `icones/` nesta pasta.
 - `desfazer` hoje só aparece no cartão de vitória ("Desfazer última jogada").
+- `ajustes` (três controles deslizantes) abre a barra lateral de ajustes.
 - O ícone do app (duas cartas, com o 4 de paus por cima) está em `assets/App`.
 
 ## Layout
 
 - Retrato: os dois painéis empilhados. Paisagem: lado a lado. A barra inferior fica sempre embaixo, respeitando `safe-area-inset`.
-- Ordem da barra: botão do menu de sons à esquerda (só o ícone `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
+- Ordem da barra: Ajustes e menu de sons à esquerda (só os ícones `ajustes` e `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
+- Ajustes: barra lateral flutuante que entra pela esquerda (desliza `espaco-8` e aparece em 220ms), com a altura da tela menos `espaco-3` em cima e embaixo, até 360px de largura e sempre deixando uma faixa do placar visível à direita, sob o `veu`. Mesmo cartão do menu de sons (`painel`, borda `linha`, `raio-xl`, sombra `cartao`) e mesmo comportamento (Esc, X, toque no véu, foco). Grupos separados por um filete `linha`, com título em `texto-suave` 13px: Partida (pontos para vencer, com − e +), Aparência (tema), Som (volume), Mesa (chaves de vibrar e tela ligada), e "Restaurar padrões" no fim.
+- Controles dos ajustes: − e + são quadrados de `alvo-min` com `relevo`, e o número entre eles usa `numeros` 32px; a escolha de tema é um grupo de 3 botões sobre `fundo`, e o escolhido fica `elevado` com `relevo`; o volume é um `input range` com `accent-color: texto`; as chaves liga/desliga ocupam a linha inteira (alvo grande), e ligadas ficam com o trilho em `texto` e a bolinha em `fundo`. Quando falta largura, o controle desce para baixo do texto.
 - Botões de ponto: linha de cima com `−1` (1 coluna) e `+1` (3 colunas, fundo `cor-suave`); linha de baixo com +3, +6, +9 e +12.
 - Em telas com menos de 520px de largura, botões de som empilham ícone sobre rótulo e as ações ficam com 62px; com 360px ou menos, ações com 56px.
 - Menu de sons: painel que sobe de baixo (`painel`, borda `linha`, `raio-xl`, sombra `cartao`, até 560px de largura) sobre o `veu`. Título "Sons", dica "Toque para tocar. Use o alfinete para deixar até 2 sons na barra." e uma linha por som: botão de tocar (ícone + nome, altura `alvo-botao`) e o alfinete (quadrado de `alvo-botao`). Alfinete fixado fica invertido: fundo `texto`, ícone `fundo`. No máximo 2 fixados; fixar um terceiro tira o fixado há mais tempo. Em telas largas, duas colunas.
@@ -82,5 +85,5 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 ## Usando este sistema
 
 - Carregue `tokens.css` e `components/bundle.css`. As classes começam com `tr-` e não dependem de framework: o app é HTML, CSS e JS puros.
-- Defina o tema no `<html>` com `data-theme="escuro"` (padrão) ou `data-theme="claro"`. Para o PWA, `theme-color` e `background_color` = `fundo`.
+- Defina o tema no `<html>` com `data-theme="escuro"` (padrão) ou `data-theme="claro"`. Para o PWA, `theme-color` e `background_color` = `fundo`. No app, o tema vem dos ajustes (Automático segue o celular); um script no `<head>` aplica o tema salvo antes de desenhar a página, e a `theme-color` acompanha o `fundo` do tema ativo.
 - Copie os arquivos de `fonts/` para o app e liste-os no cache do service worker para funcionarem offline.

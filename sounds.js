@@ -9,6 +9,12 @@ const ICONES = {
   telefone: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5C3 7 6 5 12 5s9 2 9 4.5v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9.6a15 15 0 0 0-8 0v.9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 11.5 5.5 20h13L16 11.5"/><circle cx="12" cy="15.5" r="2"/></svg>',
   // trombone: vara dupla e campana
   trombone: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9H4a1.5 1.5 0 0 0 0 3h11"/><path d="M15 12H8"/><path d="M15 9.5 21 5v11.5l-6-4z"/><path d="M8 12v4h5"/></svg>',
+  // caixa (tambor) com as duas baquetas
+  tambor: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="3"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/><path d="m7 3 4 6.5M17 3l-4 6.5"/></svg>',
+  // "X" de resposta errada
+  buzina: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+  // alerta: "dun dun duuun"
+  tensao: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>',
 };
 
 // Lista de efeitos sonoros. Para adicionar um: inclua um item aqui (com um ícone em
@@ -18,6 +24,9 @@ const SONS = [
   { id: 'sirene', nome: 'Sirene de polícia', icone: 'sirene', arquivo: 'assets/sounds/sirene.mp3' },
   { id: 'telefone', nome: 'Telefone tocando', icone: 'telefone', arquivo: 'assets/sounds/telefone.mp3' },
   { id: 'trombone', nome: 'Trombone triste', icone: 'trombone', arquivo: 'assets/sounds/trombone.mp3' },
+  { id: 'tambor', nome: 'Rufar de tambor', icone: 'tambor', arquivo: 'assets/sounds/tambor.mp3' },
+  { id: 'buzina', nome: 'Buzina de erro', icone: 'buzina', arquivo: 'assets/sounds/buzina.mp3' },
+  { id: 'tensao', nome: 'Tensão', icone: 'tensao', arquivo: 'assets/sounds/tensao.mp3' },
 ];
 
 // Sons fixados na barra da tela principal (os outros ficam no menu de sons).
@@ -45,6 +54,15 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
   const ctx = new AudioCtx();
+
+  // Volume geral dos efeitos (Ajustes → Som). Curva quadrática: o meio do controle
+  // soa como "metade do volume" para o ouvido, e não quase igual ao máximo.
+  const saida = ctx.createGain();
+  saida.connect(ctx.destination);
+  const aplicarVolume = () => { saida.gain.value = Ajustes.valores.volume ** 2; };
+  aplicarVolume();
+  Ajustes.aoMudar((chave) => { if (chave === 'volume') aplicarVolume(); });
+
   const buffers = new Map();  // id -> AudioBuffer
   const tocando = new Map();  // id -> AudioBufferSourceNode
   const porId = new Map(SONS.map((s) => [s.id, s]));
@@ -114,7 +132,7 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
     ctx.resume(); // no iOS o contexto pode ficar "interrupted" após uma ligação ou troca de app
     const fonte = ctx.createBufferSource();
     fonte.buffer = buffer;
-    fonte.connect(ctx.destination);
+    fonte.connect(saida);
     fonte.onended = () => {
       // Só mexe nos botões se esta ainda for a reprodução atual (não uma já parada)
       if (tocando.get(id) !== fonte) return;
@@ -176,33 +194,15 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
     });
   }
 
-  // ---------- Menu de sons (painel que sobe de baixo) ----------
-  // Enquanto aberto, o resto da tela fica "inert": não recebe toque nem foco.
-  const forasDoPainel = [document.getElementById('placar'), document.querySelector('.barra')];
-
-  function abrirMenu() {
-    ui.painel.hidden = false;
-    ui.fundo.hidden = false;
-    ui.abrir.setAttribute('aria-expanded', 'true');
-    forasDoPainel.forEach((el) => { if (el) el.inert = true; });
-    const primeiro = ui.lista.querySelector('button:not(:disabled)') || ui.fechar;
-    primeiro.focus({ preventScroll: true });
-  }
-
-  function fecharMenu() {
-    if (ui.painel.hidden) return;
-    ui.painel.hidden = true;
-    ui.fundo.hidden = true;
-    ui.abrir.setAttribute('aria-expanded', 'false');
-    forasDoPainel.forEach((el) => { if (el) el.inert = false; });
-    ui.abrir.focus({ preventScroll: true });
-  }
-
-  if (ui.abrir && ui.painel && ui.fundo && ui.fechar && ui.lista) {
-    ui.abrir.addEventListener('click', abrirMenu);
-    ui.fechar.addEventListener('click', fecharMenu);
-    ui.fundo.addEventListener('click', fecharMenu);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+  // ---------- Menu de sons (painel que sobe de baixo; abrir/fechar em paineis.js) ----------
+  if (ui.lista) {
+    Paineis.registrar({
+      botao: ui.abrir,
+      painel: ui.painel,
+      fundo: ui.fundo,
+      fechar: ui.fechar,
+      primeiroFoco: () => ui.lista.querySelector('button:not(:disabled)'),
+    });
   }
 
   montarBarra();
