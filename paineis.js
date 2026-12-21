@@ -6,7 +6,11 @@
 // (esse toque não chega no placar) e devolve o foco ao botão que abriu.
 const Paineis = (() => {
   let aberto = null;
-  const resto = () => [document.getElementById('placar'), document.querySelector('.barra')];
+  const resto = () => [
+    document.getElementById('placar'),
+    document.querySelector('.barra'),
+    document.getElementById('abrir-ajustes'), // fica fora da barra, no canto superior esquerdo
+  ];
 
   function registrar({ botao, painel, fundo, fechar, primeiroFoco }) {
     if (!botao || !painel || !fundo || !fechar) return null;

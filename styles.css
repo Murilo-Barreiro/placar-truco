@@ -111,6 +111,9 @@ button:disabled {
   align-items: center;
   gap: var(--espaco-2);
   min-width: 0;
+  /* margem dos dois lados (simétrica, o nome continua centralizado) para um nome
+     longo nunca passar por baixo do botão de ajustes, no canto superior esquerdo */
+  padding: 0 var(--alvo-min);
 }
 .marca {
   width: 28px;
@@ -434,6 +437,27 @@ button:disabled {
   from { box-shadow: 0 0 0 0 var(--halo-tocando); }
   to   { box-shadow: 0 0 0 5px var(--halo-tocando); }
 }
+
+/* Botão de ajustes: canto superior esquerdo, flutuando sobre o painel de cima.
+   Discreto (cinza e meio transparente) para não competir com o placar; acende ao tocar. */
+.abrir-ajustes {
+  position: fixed;
+  z-index: 5; /* acima do placar, abaixo do véu da vitória e dos painéis */
+  top: calc(env(safe-area-inset-top) + var(--espaco-4));
+  left: calc(env(safe-area-inset-left) + var(--espaco-4));
+  width: var(--alvo-min);
+  height: var(--alvo-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--raio-md);
+  background: none;
+  color: var(--texto-suave);
+  opacity: .75;
+  transition: opacity .12s, background-color .12s;
+}
+.abrir-ajustes .icone { width: 24px; height: 24px; stroke-width: 1.8; } /* linhas finas */
+.abrir-ajustes:active,
+.abrir-ajustes[aria-expanded="true"] { opacity: 1; background: var(--elevado); color: var(--texto); }
 
 /* Botão do menu de sons: só o ícone */
 .acao.acao-icone { width: var(--alvo-botao); }

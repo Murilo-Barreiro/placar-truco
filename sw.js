@@ -3,7 +3,7 @@
 // Versionamento do cache: ao publicar qualquer mudança nos arquivos abaixo,
 // aumente VERSAO. O navegador instala o novo service worker, baixa tudo de novo
 // e apaga o cache antigo; a nova versão aparece na próxima vez que o app abrir.
-const VERSAO = 'v8';
+const VERSAO = 'v9';
 const PREFIXO = 'placar-truco-';
 const CACHE = PREFIXO + VERSAO;
 

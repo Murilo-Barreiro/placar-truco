@@ -34,6 +34,11 @@
   </script>
 </head>
 <body>
+  <!-- Ajustes: botão discreto no canto superior esquerdo, flutuando sobre o placar -->
+  <button id="abrir-ajustes" class="abrir-ajustes" type="button" aria-label="Ajustes" title="Ajustes" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-ajustes">
+    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+
   <main id="placar">
     <section class="dupla" data-dupla="0" aria-labelledby="nome-0">
       <div class="dupla-topo">
@@ -74,9 +79,6 @@
   </main>
 
   <footer class="barra">
-    <button id="abrir-ajustes" class="acao acao-icone" type="button" aria-label="Ajustes" title="Ajustes" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-ajustes">
-      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-    </button>
     <button id="abrir-sons" class="acao acao-icone" type="button" aria-label="Todos os sons" title="Todos os sons" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-sons">
       <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.8 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>
     </button>

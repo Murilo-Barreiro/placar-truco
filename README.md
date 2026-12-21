@@ -20,7 +20,7 @@ empacotado com o Capacitor (veja "App Android").
 - Com a partida em andamento, a tela fica sempre ligada (Screen Wake Lock, quando o
   navegador suporta) e os botões de ponto vibram de leve (Android). Os dois podem ser
   desligados nos ajustes.
-- **Ajustes** (ícone de controles, na ponta esquerda da barra): barra lateral flutuante com
+- **Ajustes** (ícone de três linhas, no canto superior esquerdo): barra lateral flutuante com
   pontos para vencer, tema (Automático, Escuro ou Claro), volume dos efeitos, vibração, tela
   ligada e "Restaurar padrões". Ficam salvos no aparelho (`truco:ajustes`). Mudar os pontos
   para vencer vale também para a partida em andamento: se baixar para menos do que uma dupla

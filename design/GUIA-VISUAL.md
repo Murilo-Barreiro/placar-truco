@@ -68,13 +68,14 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 - `desfazer` e `nova-partida` vêm do app. `editar`, `espada`, `sirene` e `trofeu` substituem os caracteres ✎ ⚔️ 🚨 🏆 que o app usava.
 - `sons` (alto-falante, abre o menu de sons), `alfinete` (fixar na barra), `fechar`, `telefone` (telefone antigo de mesa) e `trombone` entraram com o menu de sons; depois vieram `tambor` (caixa com baquetas), `buzina` ("X" de resposta errada) e `tensao` (triângulo de alerta). Estão em `icones/` nesta pasta.
 - `desfazer` hoje só aparece no cartão de vitória ("Desfazer última jogada").
-- `ajustes` (três controles deslizantes) abre a barra lateral de ajustes.
+- `ajustes` (três linhas finas, o "menu sanduíche", com traço 1.8 em vez de 2.2) abre a barra lateral de ajustes.
 - O ícone do app (duas cartas, com o 4 de paus por cima) está em `assets/App`.
 
 ## Layout
 
 - Retrato: os dois painéis empilhados. Paisagem: lado a lado. A barra inferior fica sempre embaixo, respeitando `safe-area-inset`.
-- Ordem da barra: Ajustes e menu de sons à esquerda (só os ícones `ajustes` e `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
+- Ordem da barra: menu de sons à esquerda (só o ícone `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
+- Botão de ajustes: fora da barra, flutuando no canto superior esquerdo (`espaco-4` da borda e da área segura), quadrado de `alvo-min`, sem fundo, ícone `ajustes` (três linhas finas, traço 1.8) em `texto-suave` com opacidade 0,75. Ao tocar, ou com a barra lateral aberta, fica opaco, com fundo `elevado`. O topo de cada painel reserva `alvo-min` dos dois lados, para o nome da dupla nunca passar por baixo dele.
 - Ajustes: barra lateral flutuante que entra pela esquerda (desliza `espaco-8` e aparece em 220ms), com a altura da tela menos `espaco-3` em cima e embaixo, até 360px de largura e sempre deixando uma faixa do placar visível à direita, sob o `veu`. Mesmo cartão do menu de sons (`painel`, borda `linha`, `raio-xl`, sombra `cartao`) e mesmo comportamento (Esc, X, toque no véu, foco). Grupos separados por um filete `linha`, com título em `texto-suave` 13px: Partida (pontos para vencer, com − e +), Aparência (tema), Som (volume), Mesa (chaves de vibrar e tela ligada), e "Restaurar padrões" no fim.
 - Controles dos ajustes: − e + são quadrados de `alvo-min` com `relevo`, e o número entre eles usa `numeros` 32px; a escolha de tema é um grupo de 3 botões sobre `fundo`, e o escolhido fica `elevado` com `relevo`; o volume é um `input range` com `accent-color: texto`; as chaves liga/desliga ocupam a linha inteira (alvo grande), e ligadas ficam com o trilho em `texto` e a bolinha em `fundo`. Quando falta largura, o controle desce para baixo do texto.
 - Botões de ponto: linha de cima com `−1` (1 coluna) e `+1` (3 colunas, fundo `cor-suave`); linha de baixo com +3, +6, +9 e +12.

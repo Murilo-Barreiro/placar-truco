@@ -136,7 +136,20 @@ async function testarLayout(browser, url) {
       }) && document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.barra button')].every((b) => b.getBoundingClientRect().right <= innerWidth + 0.5));
       confere(ok && await pontos(page) === `${a}x${b}`, `${nome} ${a} x ${b}: números e barra cabem, sem rolagem`);
     }
+    // Botão de ajustes no canto superior esquerdo, sem cobrir o nome (mesmo longo)
+    await page.evaluate(() => localStorage.setItem('truco:nomes', JSON.stringify(['Os Patos de Ribeirão', 'Eles'])));
+    await definirPartida(page, []);
+    const pos = await page.evaluate(() => {
+      const b = document.getElementById('abrir-ajustes').getBoundingClientRect();
+      const n = document.getElementById('nome-0').getBoundingClientRect();
+      const p = document.querySelector('.dupla').getBoundingClientRect();
+      const cruza = !(b.right <= n.left || n.right <= b.left || b.bottom <= n.top || n.bottom <= b.top);
+      return { cruza, canto: b.left >= p.left && b.top >= p.top && b.left < p.left + 12 && b.top < p.top + 12, barra: document.querySelectorAll('.barra button').length };
+    });
+    confere(pos.canto && !pos.cruza, `${nome}: ajustes no canto superior esquerdo, sem cobrir um nome longo`);
+    confere(pos.barra === 4, `${nome}: barra de baixo com 4 botões (sons, 2 fixados, nova partida)`);
     await page.screenshot({ path: join(CAPTURAS, `layout-${nome}.png`) });
+    await page.evaluate(() => localStorage.removeItem('truco:nomes'));
     await definirPartida(page, [j(0, 9), j(0, 3)]);
     await page.waitForTimeout(350);
     const cartao = await page.evaluate(() => { const c = document.querySelector('.cartao').getBoundingClientRect(), v = document.getElementById('vitoria').getBoundingClientRect(); return c.top >= v.top && c.bottom <= v.bottom; });
