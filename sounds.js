@@ -14,6 +14,8 @@ const ICONES = {
   // "X" de resposta errada
   buzina: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
   // alerta: "dun dun duuun"
+  // sons gravados pela pessoa
+  microfone: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   tensao: '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>',
 };
 
@@ -37,7 +39,9 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
 // Toca os sons com a Web Audio API: os arquivos são decodificados uma vez na
 // abertura e ficam na memória, então o som sai sem atraso (o <audio> no iOS
 // tem latência e não toca dois sons ao mesmo tempo).
-(function () {
+// Outras partes do app usam Sons.tocar/parar (som da vitória) e Sons.adicionar/tirar
+// (sons gravados, em meus-sons.js). Sem suporte a áudio, Sons é null.
+const Sons = (function () {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   const barra = document.getElementById('sons');
   const ui = {
@@ -47,8 +51,8 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
     fundo: document.getElementById('painel-sons-fundo'),
     lista: document.getElementById('lista-sons'),
   };
-  if (!barra) return;
-  if (!AudioCtx) { if (ui.abrir) ui.abrir.hidden = true; return; }
+  if (!barra) return null;
+  if (!AudioCtx) { if (ui.abrir) ui.abrir.hidden = true; return null; }
 
   // iOS 17+: toca mesmo com a chave de silencioso ligada (como um app de música).
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -65,14 +69,16 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
 
   const buffers = new Map();  // id -> AudioBuffer
   const tocando = new Map();  // id -> AudioBufferSourceNode
-  const porId = new Map(SONS.map((s) => [s.id, s]));
+  const porId = new Map(SONS.map((s) => [s.id, s])); // os do app e os gravados
+  const PROPRIO = 'meu-'; // começo do id dos sons gravados
 
   // ---------- Sons fixados (salvos no aparelho) ----------
   function lerFixos() {
     try {
       const salvos = JSON.parse(localStorage.getItem(CHAVE_FIXOS));
       if (Array.isArray(salvos)) {
-        return [...new Set(salvos.filter((id) => porId.has(id)))].slice(0, MAX_FIXOS);
+        // os gravados carregam depois (banco do navegador): o id é mantido até lá
+        return [...new Set(salvos.filter((id) => porId.has(id) || String(id).startsWith(PROPRIO)))].slice(0, MAX_FIXOS);
       }
     } catch { /* sem armazenamento: usa o padrão */ }
     return FIXOS_PADRAO.slice();
@@ -85,6 +91,10 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
     } else {
       fixos = [...fixos, id].slice(-MAX_FIXOS); // passou do limite: sai o fixado há mais tempo
     }
+    salvarFixos();
+  }
+
+  function salvarFixos() {
     try { localStorage.setItem(CHAVE_FIXOS, JSON.stringify(fixos)); } catch { /* segue só nesta sessão */ }
     montarBarra();
     atualizarAlfinetes();
@@ -92,7 +102,10 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
 
   // ---------- Áudio ----------
   // decodeAudioData com callbacks funciona também em Safaris antigos.
-  const decodificar = (dados) => new Promise((ok, erro) => ctx.decodeAudioData(dados, ok, erro));
+  const decodificar = (dados) => new Promise((ok, erro) => {
+    const promessa = ctx.decodeAudioData(dados, ok, erro);
+    if (promessa) promessa.catch(() => {}); // o erro já chega pelo callback
+  });
 
   // O iOS/Safari só libera o áudio dentro de um gesto do usuário. No primeiro
   // toque em qualquer lugar, retomamos o contexto e tocamos 1 amostra muda.
@@ -118,15 +131,21 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
     });
   }
 
+  function parar(id) {
+    const atual = tocando.get(id);
+    if (!atual) return;
+    tocando.delete(id);
+    atual.stop();
+    marcarTocando(id, false);
+  }
+
   // Toque: se o som não está tocando, toca; se está, para.
   function alternar(id) {
-    const atual = tocando.get(id);
-    if (atual) {
-      tocando.delete(id);
-      atual.stop();
-      marcarTocando(id, false);
-      return;
-    }
+    if (tocando.has(id)) parar(id); else tocar(id);
+  }
+
+  function tocar(id) {
+    parar(id); // recomeça se já estiver tocando
     const buffer = buffers.get(id);
     if (!buffer) return;
     ctx.resume(); // no iOS o contexto pode ficar "interrupted" após uma ligação ou troca de app
@@ -161,14 +180,15 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
   }
 
   function montarBarra() {
-    barra.replaceChildren(...fixos.map((id) => criarBotaoSom(porId.get(id), 'som')));
+    barra.replaceChildren(...fixos.filter((id) => porId.has(id)).map((id) => criarBotaoSom(porId.get(id), 'som')));
   }
 
+  const LIXEIRA = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></svg>';
   const ALFINETE = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
 
   function montarLista() {
     if (!ui.lista) return;
-    ui.lista.replaceChildren(...SONS.map((som) => {
+    ui.lista.replaceChildren(...[...porId.values()].map((som) => {
       const linha = document.createElement('div');
       linha.className = 'som-linha';
       const fixar = document.createElement('button');
@@ -178,6 +198,15 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
       fixar.innerHTML = ALFINETE;
       fixar.addEventListener('click', () => alternarFixo(som.id));
       linha.append(criarBotaoSom(som, 'som-item'), fixar);
+      if (som.aoApagar) {
+        const apagar = document.createElement('button');
+        apagar.type = 'button';
+        apagar.className = 'fixar apagar-som';
+        apagar.setAttribute('aria-label', `Apagar: ${som.nome}`);
+        apagar.innerHTML = LIXEIRA;
+        apagar.addEventListener('click', som.aoApagar);
+        linha.append(apagar);
+      }
       return linha;
     }));
     atualizarAlfinetes();
@@ -185,7 +214,7 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
 
   function atualizarAlfinetes() {
     if (!ui.lista) return;
-    ui.lista.querySelectorAll('.fixar').forEach((b) => {
+    ui.lista.querySelectorAll('[data-fixar]').forEach((b) => {
       const som = porId.get(b.dataset.fixar);
       const fixo = fixos.includes(som.id);
       b.setAttribute('aria-pressed', String(fixo));
@@ -193,6 +222,8 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
       b.title = fixo ? 'Na barra (toque para tirar)' : 'Fixar na barra';
     });
   }
+
+  const aoFecharMenu = [];
 
   // ---------- Menu de sons (painel que sobe de baixo; abrir/fechar em paineis.js) ----------
   if (ui.lista) {
@@ -202,6 +233,7 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
       fundo: ui.fundo,
       fechar: ui.fechar,
       primeiroFoco: () => ui.lista.querySelector('button:not(:disabled)'),
+      aoFechar: () => aoFecharMenu.forEach((fn) => fn()),
     });
   }
 
@@ -221,4 +253,52 @@ const CHAVE_FIXOS = 'truco:sons-fixos';
         botoesDoSom(som.id).forEach((b) => { b.title = 'Não foi possível carregar este som'; });
       });
   }
+
+  // ---------- Som da vitória (Ajustes → Som) ----------
+  const escolha = document.getElementById('som-vitoria');
+  function montarEscolha() {
+    if (!escolha) return;
+    escolha.replaceChildren(new Option('Nenhum', ''), ...[...porId.values()].map((s) => new Option(s.nome, s.id)));
+    escolha.value = porId.has(Ajustes.valores.somVitoria) ? Ajustes.valores.somVitoria : '';
+  }
+  if (escolha) {
+    escolha.addEventListener('change', () => {
+      Ajustes.definir('somVitoria', escolha.value);
+      if (escolha.value) tocar(escolha.value); // já dá para ouvir o que escolheu
+    });
+    Ajustes.aoMudar((chave) => { if (chave === 'somVitoria') montarEscolha(); });
+  }
+  montarEscolha();
+
+  return {
+    tocar,
+    parar,
+    decodificar,
+    contexto: ctx,
+    PROPRIO,
+    // som: { id, nome, icone, aoApagar }
+    adicionar(som, buffer) {
+      porId.set(som.id, som);
+      buffers.set(som.id, buffer);
+      montarBarra();
+      montarLista();
+      montarEscolha();
+    },
+    tirar(id) {
+      parar(id);
+      porId.delete(id);
+      buffers.delete(id);
+      if (Ajustes.valores.somVitoria === id) Ajustes.definir('somVitoria', '');
+      fixos = fixos.filter((f) => f !== id);
+      montarLista(); // antes de salvarFixos, que atualiza os alfinetes da lista
+      salvarFixos();
+      montarEscolha();
+    },
+    // Chamado depois que os sons gravados carregaram: esquece fixados que não existem mais
+    conferirFixos() {
+      const existentes = fixos.filter((id) => porId.has(id));
+      if (existentes.length !== fixos.length) { fixos = existentes; salvarFixos(); }
+    },
+    aoFecharMenu: (fn) => aoFecharMenu.push(fn),
+  };
 })();

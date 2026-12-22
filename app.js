@@ -40,9 +40,36 @@ function gravar(chave, valor) {
 // ---------- Estado ----------
 // A partida guarda só a lista de jogadas ({ dupla, valor, horario }); uma correção
 // com o −1 entra como valor -1. O placar é sempre calculado a partir dela: desfazer =
-// remover a última jogada, e a lista já serve de base para o histórico da versão 2.
-function novaPartida() {
-  return { iniciadaEm: new Date().toISOString(), alvo: Ajustes.valores.alvo, jogadas: [] };
+// remover a última jogada. Partidas terminadas vão para o histórico (historico.js).
+// Identificador da partida (é por ele que o histórico sabe qual partida atualizar ou tirar)
+const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+// anterior: a partida que acabou de ser jogada. A série continua (até alguém vencer) e
+// quem dá as cartas é o próximo da vez.
+function novaPartida(anterior) {
+  const melhorDe = Ajustes.valores.serie;
+  let serie = null;
+  if (melhorDe) {
+    const continua = anterior && anterior.serie && anterior.serie.melhorDe === melhorDe && situacaoDaSerie(anterior.serie).campeao === null;
+    serie = continua ? anterior.serie : { id: novoId(), melhorDe };
+  }
+  return {
+    id: novoId(), iniciadaEm: new Date().toISOString(), alvo: Ajustes.valores.alvo, jogadas: [],
+    serie, cartas: anterior ? quemDaAsCartas(anterior) : 0,
+  };
+}
+
+// Vitórias de cada dupla na série e, se já decidida, quem ganhou
+function situacaoDaSerie(serie) {
+  const vitorias = Historico.vitoriasDaSerie(serie.id);
+  const campeao = vitorias.findIndex((v) => v >= Math.ceil(serie.melhorDe / 2));
+  return { vitorias, campeao: campeao < 0 ? null : campeao };
+}
+
+// Lugares da mesa: 0 e 2 são de Nós, 1 e 3 de Eles (parceiros frente a frente). Cada mão
+// marcada passa as cartas para o próximo; a correção com −1 não conta como mão.
+function quemDaAsCartas(p) {
+  return (p.cartas + p.jogadas.filter((j) => j.valor > 0).length) % 4;
 }
 
 function carregarPartida() {
@@ -53,6 +80,11 @@ function carregarPartida() {
   if (!valida) return novaPartida();
   // Partidas salvas antes do ajuste de pontos não têm "alvo": usam o ajuste atual
   if (!Number.isInteger(p.alvo) || p.alvo < Ajustes.ALVO_MIN || p.alvo > Ajustes.ALVO_MAX) p.alvo = Ajustes.valores.alvo;
+  if (typeof p.id !== 'string' || !p.id) p.id = novoId(); // partidas salvas antes do histórico
+  if (![0, 1, 2, 3].includes(p.cartas)) p.cartas = 0;
+  if (!p.serie || typeof p.serie.id !== 'string' || p.serie.melhorDe !== Ajustes.valores.serie) {
+    p.serie = Ajustes.valores.serie ? { id: novoId(), melhorDe: Ajustes.valores.serie } : null;
+  }
   return p;
 }
 
@@ -90,22 +122,57 @@ function marcar(dupla, valor) {
   partida.jogadas.push({ dupla, valor, horario: new Date().toISOString() });
   gravar(CHAVE_PARTIDA, partida);
   vibrar();
+  const estavaNoEscuro = document.documentElement.hasAttribute('data-ferro');
   render();
   animarPonto(dupla, valor);
+  if (!estavaNoEscuro && document.documentElement.hasAttribute('data-ferro')) abrirCortina();
+  // Som da vitória (Ajustes → Som): só quando um ponto encerra a partida
+  if (Sons && Ajustes.valores.somVitoria && calcularVencedor(calcularPlacar()) !== null) Sons.tocar(Ajustes.valores.somVitoria);
 }
+
+const pararSomDaVitoria = () => { if (Sons && Ajustes.valores.somVitoria) Sons.parar(Ajustes.valores.somVitoria); };
 
 function desfazer() {
   if (!partida.jogadas.length) return;
+  pararSomDaVitoria();
   partida.jogadas.pop();
   gravar(CHAVE_PARTIDA, partida);
   render();
 }
 
 function reiniciar() {
-  partida = novaPartida();
+  pararSomDaVitoria();
+  partida = novaPartida(partida);
   gravar(CHAVE_PARTIDA, partida);
   render();
 }
+
+const emAndamento = () => partida.jogadas.length > 0 && calcularVencedor(calcularPlacar()) === null;
+
+// Troca o nome de uma dupla. Se for o nome da outra, as duas trocam de lugar.
+function definirNome(dupla, nome) {
+  const antigo = nomes[dupla];
+  if (nome === antigo) return;
+  if (nome === nomes[1 - dupla]) nomes[1 - dupla] = antigo;
+  nomes[dupla] = nome;
+  gravar(CHAVE_NOMES, nomes);
+  if (!NOMES_PADRAO.includes(nome)) Duplas.lembrar(nome);
+}
+
+// Usado pelo sorteio (duplas.js): começa uma partida com nomes e carteador sorteados
+const Partida = {
+  comecarCom(novos, cartas) {
+    if (emAndamento() && !confirm('Começar uma nova partida com estas duplas? O placar atual será zerado.')) return false;
+    pararSomDaVitoria();
+    nomes = [...novos];
+    gravar(CHAVE_NOMES, nomes);
+    novos.forEach((n) => Duplas.lembrar(n));
+    partida = { ...novaPartida(), cartas };
+    gravar(CHAVE_PARTIDA, partida);
+    render();
+    return true;
+  },
+};
 
 // ---------- Interface ----------
 const $ = (sel) => document.querySelector(sel);
@@ -114,8 +181,12 @@ const ui = {
   nova: $('#nova'),
   vitoria: $('#vitoria'),
   vitoriaNome: $('#vitoria-nome'),
+  vitoriaRotulo: $('#vitoria-rotulo'),
   vitoriaFinal: $('#vitoria-final'),
+  vitoriaExtra: $('#vitoria-extra'),
   vitoriaNova: $('#vitoria-nova'),
+  vitoriaNovaTexto: $('#vitoria-nova-texto'),
+  vitoriaCompartilhar: $('#vitoria-compartilhar'),
   vitoriaDesfazer: $('#vitoria-desfazer'),
 };
 
@@ -145,6 +216,12 @@ secoes.forEach((secao, dupla) => {
     caixa.append(b);
   }
   secao.querySelector('.nome').addEventListener('click', () => editarNome(dupla));
+  // Toque na marca de quem dá as cartas: passa para o próximo (mão sem ponto, engano)
+  secao.querySelector('.cartas').addEventListener('click', () => {
+    partida.cartas = (partida.cartas + 1) % 4;
+    gravar(CHAVE_PARTIDA, partida);
+    render();
+  });
 });
 
 ui.vitoriaDesfazer.addEventListener('click', desfazer);
@@ -155,14 +232,24 @@ Ajustes.aoMudar((chave, valor) => {
     partida.alvo = valor; // vale também para a partida em andamento
     gravar(CHAVE_PARTIDA, partida);
     render();
+  } else if (chave === 'serie') {
+    partida.serie = valor ? { id: novoId(), melhorDe: valor } : null; // esta partida já vale para a série
+    gravar(CHAVE_PARTIDA, partida);
+    render();
+  } else if (chave === 'cartas' || chave === 'maoEscura' || chave === 'tema') {
+    render();
   } else if (chave === 'telaLigada') {
     atualizarTelaLigada();
   }
 });
+Historico.aoMudar(() => mostrarVitorias()); // apagar ou importar partidas muda a contagem
+ui.vitoriaCompartilhar.addEventListener('click', () => {
+  const placar = calcularPlacar();
+  Compartilhar.partida(Historico.montar(partida, nomes, placar, calcularVencedor(placar)));
+});
 ui.vitoriaNova.addEventListener('click', reiniciar);
 ui.nova.addEventListener('click', () => {
-  const emAndamento = partida.jogadas.length > 0 && calcularVencedor(calcularPlacar()) === null;
-  if (emAndamento && !confirm('Começar uma nova partida? O placar atual será zerado.')) return;
+  if (emAndamento() && !confirm('Começar uma nova partida? O placar atual será zerado.')) return;
   reiniciar();
 });
 
@@ -183,12 +270,17 @@ function render() {
         : `Marcar ${valor} para ${nomes[i]}`);
     });
   });
+  Historico.sincronizar(partida, nomes, placar, vencedor); // entra na vitória, sai se desfeita
+  mostrarAvisos(placar, vencedor);
+  mostrarCartas(vencedor);
+  mostrarVitorias();
 
   const mostrarVitoria = vencedor !== null;
   if (mostrarVitoria) {
     ui.vitoria.querySelector('.cartao').dataset.dupla = vencedor;
     ui.vitoriaNome.textContent = nomes[vencedor];
     montarPlacarFinal(placar, vencedor);
+    mostrarDetalhesDaVitoria(placar, vencedor);
   }
   if (ui.vitoria.hidden === mostrarVitoria) {
     ui.vitoria.hidden = !mostrarVitoria;
@@ -196,6 +288,116 @@ function render() {
   }
 
   atualizarTelaLigada();
+}
+
+// Mão de onze: a dupla está a 1 ponto de vencer. As duas juntas: mão de ferro.
+function mostrarAvisos(placar, vencedor) {
+  const falta1 = placar.map((p) => vencedor === null && p === partida.alvo - 1);
+  secoes.forEach((secao, i) => {
+    secao.classList.toggle('onze', falta1[i]);
+    let texto = '';
+    if (falta1[0] && falta1[1]) texto = 'Mão de ferro';
+    else if (falta1[i]) texto = partida.alvo === 12 ? 'Mão de onze' : 'Falta 1 ponto';
+    const selo = secao.querySelector('.selo');
+    if (selo.textContent !== texto) selo.textContent = texto; // só anuncia quando muda
+  });
+  mostrarMaoNoEscuro(falta1[0] && falta1[1] && Ajustes.valores.maoEscura);
+}
+
+// Mão de ferro no escuro: as duas a 1 ponto, ninguém vê as cartas. A tela apaga e ficam só
+// o −1 e o +1 (nessa mão não se pede truco); o visual todo está no CSS, em html[data-ferro].
+function mostrarMaoNoEscuro(ligar) {
+  document.documentElement.toggleAttribute('data-ferro', ligar);
+  $('meta[name="theme-color"]').content = ligar ? '#000000'
+    : getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim();
+  if (!ligar) fecharCortina();
+}
+
+// Abertura: tela preta com o aviso por 2,6 s. Cobre os botões (nenhum toque passa por engano)
+// e some sozinha ou com um toque.
+let cortina = null;
+function fecharCortina() {
+  if (!cortina) return;
+  clearTimeout(cortina.relogio);
+  cortina.remove();
+  cortina = null;
+}
+function abrirCortina() {
+  fecharCortina();
+  cortina = document.createElement('div');
+  cortina.className = 'cortina';
+  cortina.setAttribute('aria-hidden', 'true'); // o selo "Mão de ferro" já é anunciado
+  const titulo = document.createElement('b');
+  titulo.textContent = 'Mão de ferro';
+  const texto = document.createElement('span');
+  texto.textContent = 'No escuro. Ninguém vê as cartas.';
+  cortina.append(titulo, texto);
+  cortina.addEventListener('click', fecharCortina);
+  cortina.relogio = setTimeout(fecharCortina, 2600);
+  document.body.append(cortina);
+}
+
+// Quem dá as cartas (opcional). Com nomes "Ana e Bia", mostra a pessoa.
+function mostrarCartas(vencedor) {
+  const lugar = quemDaAsCartas(partida);
+  secoes.forEach((secao, i) => {
+    const marca = secao.querySelector('.cartas');
+    marca.hidden = !Ajustes.valores.cartas || vencedor !== null || lugar % 2 !== i;
+    if (marca.hidden) return;
+    const pessoas = nomes[i].split(' e ');
+    const nome = pessoas.length === 2 ? pessoas[lugar >> 1] : `Jogador ${(lugar >> 1) + 1}`;
+    marca.querySelector('span').textContent = nome;
+    marca.setAttribute('aria-label', `${nome}, de ${nomes[i]}, dá as cartas. Toque para passar para o próximo`);
+  });
+}
+
+// Canto do painel: bolinhas da série ou, sem série, vitórias da noite contra a mesma dupla
+function mostrarVitorias() {
+  const serie = partida.serie;
+  const v = serie ? situacaoDaSerie(serie).vitorias : Historico.vitoriasDaNoite(nomes);
+  secoes.forEach((secao, i) => {
+    const canto = secao.querySelector('.vitorias');
+    canto.hidden = !serie && v[0] + v[1] === 0;
+    if (canto.hidden) return;
+    canto.classList.toggle('em-serie', Boolean(serie));
+    if (serie) {
+      const precisa = Math.ceil(serie.melhorDe / 2);
+      canto.querySelector('.bolinhas').replaceChildren(...Array.from({ length: precisa }, (_, n) => {
+        const b = document.createElement('i');
+        b.classList.toggle('cheia', n < v[i]);
+        return b;
+      }));
+      canto.setAttribute('aria-label', `${v[i]} de ${precisa} vitórias na melhor de ${serie.melhorDe}`);
+    } else {
+      canto.querySelector('b').textContent = v[i];
+      canto.setAttribute('aria-label', `${v[i]} ${v[i] === 1 ? 'vitória' : 'vitórias'} hoje`);
+    }
+  });
+}
+
+// Cartão de vitória: capote, virada, série ou placar da noite
+function mostrarDetalhesDaVitoria(placar, vencedor) {
+  const { tipo, rotulo, detalhe } = Historico.tipoDeVitoria(Historico.montar(partida, nomes, placar, vencedor));
+  const extras = [detalhe];
+  let titulo = rotulo;
+  let botao = 'Nova partida';
+  let especial = tipo !== 'normal';
+  if (partida.serie) {
+    const { vitorias, campeao } = situacaoDaSerie(partida.serie);
+    extras.push(`Melhor de ${partida.serie.melhorDe}: ${vitorias[0]} x ${vitorias[1]}`);
+    if (campeao !== null) {
+      titulo = `Melhor de ${partida.serie.melhorDe} vencida por`;
+      botao = 'Nova série';
+      especial = true;
+    } else botao = 'Próxima partida';
+  } else {
+    const noite = Historico.vitoriasDaNoite(nomes);
+    if (noite[0] + noite[1] > 1) extras.push(`Hoje: ${noite[0]} x ${noite[1]}`);
+  }
+  ui.vitoriaRotulo.textContent = titulo;
+  ui.vitoriaRotulo.classList.toggle('especial', especial);
+  ui.vitoriaExtra.textContent = extras.filter(Boolean).join(' · ');
+  ui.vitoriaNovaTexto.textContent = botao;
 }
 
 // "Nós 13 x 8 Eles", com o número de quem venceu em <b> (na cor da dupla).
@@ -228,36 +430,54 @@ function animarPonto(dupla, valor) {
   setTimeout(() => ganho.remove(), 1500); // garantia se animações estiverem desligadas
 }
 
-// Edição do nome: troca o botão por um campo de texto no mesmo lugar.
+// Edição do nome: troca o botão por um campo de texto no mesmo lugar, com os nomes já
+// usados como sugestão embaixo.
 function editarNome(dupla) {
   const botao = secoes[dupla].querySelector('.nome');
+  const caixa = document.createElement('div');
+  caixa.className = 'nome-edicao';
   const campo = document.createElement('input');
   campo.className = 'nome-input';
   campo.value = nomes[dupla];
-  campo.maxLength = 20;
+  campo.maxLength = Duplas.TAMANHO_NOME;
   campo.enterKeyHint = 'done';
+  campo.autocomplete = 'off';
   campo.setAttribute('aria-label', 'Nome da dupla');
+  caixa.append(campo);
 
   let terminou = false;
-  const terminar = (salvar) => {
+  const terminar = (nome) => { // null = cancelar
     if (terminou) return;
     terminou = true;
-    if (salvar) {
-      nomes[dupla] = campo.value.trim() || NOMES_PADRAO[dupla];
-      gravar(CHAVE_NOMES, nomes);
-    }
-    campo.remove();
+    if (nome !== null) definirNome(dupla, nome.trim() || NOMES_PADRAO[dupla]);
+    caixa.remove();
     botao.hidden = false;
     render();
   };
-  campo.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') terminar(true);
-    else if (e.key === 'Escape') terminar(false);
-  });
-  campo.addEventListener('blur', () => terminar(true));
+
+  const sugestoes = Duplas.lista.filter((n) => n !== nomes[dupla]).slice(0, 6);
+  if (sugestoes.length) {
+    const lista = document.createElement('div');
+    lista.className = 'sugestoes';
+    lista.setAttribute('role', 'group');
+    lista.setAttribute('aria-label', 'Duplas salvas');
+    lista.append(...sugestoes.map((nome) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = nome;
+      b.addEventListener('mousedown', (e) => e.preventDefault()); // não tira o foco do campo antes do clique
+      b.addEventListener('click', () => terminar(nome));
+      return b;
+    }));
+    caixa.append(lista);
+  }
+
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') terminar(campo.value); });
+  caixa.addEventListener('keydown', (e) => { if (e.key === 'Escape') terminar(null); });
+  caixa.addEventListener('focusout', (e) => { if (!caixa.contains(e.relatedTarget)) terminar(campo.value); });
 
   botao.hidden = true;
-  botao.after(campo);
+  botao.after(caixa);
   campo.focus();
   campo.select();
 }

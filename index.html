@@ -23,29 +23,38 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="styles.css">
 
-  <!-- Aplica o tema salvo antes de desenhar a página (evita piscar escuro no tema claro).
-       O resto da lógica de tema fica em ajustes.js. -->
+  <!-- Aplica o tema e as cores salvos antes de desenhar a página (evita "piscar").
+       O resto da lógica fica em ajustes.js. -->
   <script>
     try {
-      var tema = (JSON.parse(localStorage.getItem('truco:ajustes')) || {}).tema;
+      var salvos = JSON.parse(localStorage.getItem('truco:ajustes')) || {};
+      var tema = salvos.tema;
       if (tema === 'auto') tema = matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro';
       if (tema === 'claro') document.documentElement.dataset.theme = 'claro';
+      var cores = document.createElement('style'); // cores das duplas, já calculadas (cores.js)
+      cores.id = 'cores-escolhidas';
+      cores.textContent = localStorage.getItem('truco:cores-css') || '';
+      document.head.appendChild(cores);
     } catch (e) { /* sem armazenamento: fica no escuro */ }
   </script>
 </head>
 <body>
-  <!-- Ajustes: botão discreto no canto superior esquerdo, flutuando sobre o placar -->
-  <button id="abrir-ajustes" class="abrir-ajustes" type="button" aria-label="Ajustes" title="Ajustes" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-ajustes">
-    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-  </button>
-
   <main id="placar">
     <section class="dupla" data-dupla="0" aria-labelledby="nome-0">
+      <!-- Menu: botão discreto no canto do painel de Nós (acompanha o painel no "frente a frente") -->
+      <button id="abrir-ajustes" class="abrir-ajustes" type="button" aria-label="Menu: ajustes, duplas e histórico" title="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-ajustes">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
       <div class="dupla-topo">
         <button class="nome" id="nome-0" type="button" title="Toque para editar o nome"><span class="nome-texto">Nós</span><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
         <span class="marca" aria-hidden="true"></span>
+        <span class="selo" role="status"></span>
       </div>
-      <div class="pontos-wrap"><output class="pontos" aria-live="polite">0</output></div>
+      <span class="vitorias" role="img" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v4"/><path d="M8 21h8l-1-4H9z"/></svg><b></b><span class="bolinhas"></span></span>
+      <div class="pontos-wrap">
+        <output class="pontos" aria-live="polite">0</output>
+        <button class="cartas" type="button" title="Quem dá as cartas" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5 17.5 4l4 12-7.5 2.5"/><path d="M3 6h9v14H3z"/></svg><span></span></button>
+      </div>
       <div class="botoes"></div>
     </section>
 
@@ -53,21 +62,31 @@
       <div class="dupla-topo">
         <button class="nome" id="nome-1" type="button" title="Toque para editar o nome"><span class="nome-texto">Eles</span><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
         <span class="marca" aria-hidden="true"></span>
+        <span class="selo" role="status"></span>
       </div>
-      <div class="pontos-wrap"><output class="pontos" aria-live="polite">0</output></div>
+      <span class="vitorias" role="img" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v4"/><path d="M8 21h8l-1-4H9z"/></svg><b></b><span class="bolinhas"></span></span>
+      <div class="pontos-wrap">
+        <output class="pontos" aria-live="polite">0</output>
+        <button class="cartas" type="button" title="Quem dá as cartas" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5 17.5 4l4 12-7.5 2.5"/><path d="M3 6h9v14H3z"/></svg><span></span></button>
+      </div>
       <div class="botoes"></div>
     </section>
 
     <div id="vitoria" class="vitoria" role="dialog" aria-modal="true" aria-labelledby="vitoria-nome" hidden>
       <div class="cartao" data-dupla="0">
         <svg class="icone trofeu" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v4"/><path d="M8 21h8l-1-4H9z"/></svg>
-        <p class="rotulo">Vitória de</p>
+        <p id="vitoria-rotulo" class="rotulo">Vitória de</p>
         <h2 id="vitoria-nome" class="vencedor"></h2>
         <p id="vitoria-final" class="final"></p>
+        <p id="vitoria-extra" class="vitoria-extra"></p>
         <div class="acoes-vitoria">
           <button id="vitoria-nova" class="btn primario" type="button">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            Nova partida
+            <span id="vitoria-nova-texto">Nova partida</span>
+          </button>
+          <button id="vitoria-compartilhar" class="btn" type="button" data-so-web>
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg>
+            Compartilhar
           </button>
           <button id="vitoria-desfazer" class="btn" type="button">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -100,17 +119,44 @@
     </div>
     <p class="painel-dica">Toque para tocar. Use o alfinete para deixar até 2 sons na barra.</p>
     <div id="lista-sons" class="lista-sons"></div>
+
+    <div class="meus-sons" data-so-web>
+      <p class="painel-dica">Grave a turma ou use um áudio do celular (até 15 segundos). Fica só neste aparelho.</p>
+      <div class="meus-sons-acoes">
+        <button id="gravar-som" class="btn" type="button">
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+          <span id="gravar-rotulo">Gravar um som</span>
+        </button>
+        <button id="escolher-som" class="btn" type="button">Usar um arquivo</button>
+        <input id="arquivo-som" type="file" accept="audio/*" hidden>
+      </div>
+      <form id="novo-som" class="novo-som" hidden>
+        <label class="campo"><span>Nome do som</span><input id="novo-som-nome" type="text" maxlength="20" autocomplete="off" enterkeyhint="done"></label>
+        <button id="ouvir-som" class="btn" type="button">Ouvir</button>
+        <button class="btn" type="submit">Salvar</button>
+        <button id="descartar-som" class="btn" type="button">Descartar</button>
+      </form>
+      <p id="aviso-som" class="aviso" role="status"></p>
+    </div>
   </section>
 
-  <!-- Ajustes: barra lateral flutuante que entra pela esquerda -->
+  <!-- Menu: barra lateral flutuante que entra pela esquerda, com as abas Ajustes, Duplas e Histórico -->
   <div id="painel-ajustes-fundo" class="painel-fundo" hidden></div>
-  <aside id="painel-ajustes" class="painel-ajustes" role="dialog" aria-modal="true" aria-labelledby="painel-ajustes-titulo" hidden>
+  <aside id="painel-ajustes" class="painel-ajustes" role="dialog" aria-modal="true" aria-label="Menu" hidden>
     <div class="painel-topo">
-      <h2 id="painel-ajustes-titulo" class="painel-titulo">Ajustes</h2>
+      <h2 class="painel-titulo">Menu</h2>
       <button id="fechar-ajustes" class="fechar" type="button" aria-label="Fechar">
         <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
+
+    <div class="abas" role="tablist" aria-label="Seções do menu">
+      <button id="aba-ajustes" type="button" role="tab" aria-selected="true" aria-controls="sec-ajustes">Ajustes</button>
+      <button id="aba-duplas" type="button" role="tab" aria-selected="false" aria-controls="sec-duplas" tabindex="-1">Duplas</button>
+      <button id="aba-historico" type="button" role="tab" aria-selected="false" aria-controls="sec-historico" tabindex="-1">Histórico</button>
+    </div>
+
+    <div id="sec-ajustes" role="tabpanel" aria-labelledby="aba-ajustes">
 
     <section class="ajustes-grupo" aria-labelledby="grupo-partida">
       <h3 id="grupo-partida" class="ajustes-grupo-titulo">Partida</h3>
@@ -125,6 +171,17 @@
           <button id="alvo-mais" class="passo-botao" type="button" aria-label="Mais 1 ponto">+</button>
         </div>
       </div>
+      <div class="ajuste ajuste-coluna">
+        <span class="ajuste-texto">
+          <span id="rotulo-serie" class="ajuste-nome">Série</span>
+          <span class="ajuste-dica">Partidas seguidas até uma dupla vencer a maioria. Mudar aqui começa uma série nova.</span>
+        </span>
+        <div class="segmentado" role="group" aria-labelledby="rotulo-serie">
+          <button type="button" data-serie="0" aria-pressed="true">Avulsa</button>
+          <button type="button" data-serie="3" aria-pressed="false">Melhor de 3</button>
+          <button type="button" data-serie="5" aria-pressed="false">Melhor de 5</button>
+        </div>
+      </div>
     </section>
 
     <section class="ajustes-grupo" aria-labelledby="grupo-aparencia">
@@ -136,6 +193,20 @@
           <button type="button" data-tema="escuro" aria-pressed="true">Escuro</button>
           <button type="button" data-tema="claro" aria-pressed="false">Claro</button>
         </div>
+        <span class="ajuste-dica so-no-escuro">Agora é mão de ferro no escuro: o placar fica preto nos dois temas e volta ao normal depois dela.</span>
+      </div>
+      <div class="ajuste ajuste-coluna">
+        <span class="ajuste-nome">Cores das duplas</span>
+        <div class="cores-duplas">
+          <button class="btn" type="button" data-cor="corNos" data-dupla="0" aria-expanded="false" aria-controls="roda-caixa"><i class="amostra" aria-hidden="true"></i>Nós</button>
+          <button class="btn" type="button" data-cor="corEles" data-dupla="1" aria-expanded="false" aria-controls="roda-caixa"><i class="amostra" aria-hidden="true"></i>Eles</button>
+        </div>
+        <div id="roda-caixa" class="roda-caixa" hidden>
+          <div id="roda" class="roda" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="360"><span id="roda-pino" class="roda-pino"></span></div>
+          <span class="ajuste-dica">Arraste para escolher. Na borda a cor é mais forte; no meio, mais clara.</span>
+        </div>
+        <p id="cores-aviso" class="aviso" role="status"></p>
+        <button id="cores-originais" class="btn" type="button" hidden>Voltar às cores originais</button>
       </div>
     </section>
 
@@ -148,6 +219,11 @@
         </label>
         <input id="volume" class="faixa" type="range" min="0" max="100" step="5" value="100">
       </div>
+      <label class="campo">
+        <span class="ajuste-nome">Som da vitória</span>
+        <select id="som-vitoria"></select>
+        <span class="ajuste-dica">Toca sozinho quando a partida acaba</span>
+      </label>
     </section>
 
     <section class="ajustes-grupo" aria-labelledby="grupo-mesa">
@@ -166,14 +242,82 @@
         </span>
         <span class="chave" aria-hidden="true"></span>
       </button>
+      <button class="ajuste interruptor" type="button" role="switch" data-ajuste="frente" aria-checked="false">
+        <span class="ajuste-texto">
+          <span class="ajuste-nome">Frente a frente</span>
+          <span class="ajuste-dica">Com o celular em pé, Eles fica em cima e de cabeça para baixo, para quem está do outro lado</span>
+        </span>
+        <span class="chave" aria-hidden="true"></span>
+      </button>
+      <button class="ajuste interruptor" type="button" role="switch" data-ajuste="cartas" aria-checked="false">
+        <span class="ajuste-texto">
+          <span class="ajuste-nome">Marcar quem dá as cartas</span>
+          <span class="ajuste-dica">Passa para o próximo a cada mão marcada</span>
+        </span>
+        <span class="chave" aria-hidden="true"></span>
+      </button>
+      <button class="ajuste interruptor" type="button" role="switch" data-ajuste="maoEscura" aria-checked="true">
+        <span class="ajuste-texto">
+          <span class="ajuste-nome">Mão de ferro no escuro</span>
+          <span class="ajuste-dica">Com as duas duplas a 1 ponto, a tela escurece e ficam só o −1 e o +1</span>
+        </span>
+        <span class="chave" aria-hidden="true"></span>
+      </button>
     </section>
 
     <button id="restaurar-ajustes" class="btn" type="button">Restaurar padrões</button>
+    </div>
+
+    <div id="sec-duplas" role="tabpanel" aria-labelledby="aba-duplas" hidden>
+      <section class="ajustes-grupo" aria-labelledby="grupo-sorteio">
+        <h3 id="grupo-sorteio" class="ajustes-grupo-titulo">Sortear duplas</h3>
+        <form id="sorteio" class="sorteio">
+          <input class="sorteio-jogador" type="text" maxlength="10" autocomplete="off" placeholder="Jogador 1" aria-label="Jogador 1">
+          <input class="sorteio-jogador" type="text" maxlength="10" autocomplete="off" placeholder="Jogador 2" aria-label="Jogador 2">
+          <input class="sorteio-jogador" type="text" maxlength="10" autocomplete="off" placeholder="Jogador 3" aria-label="Jogador 3">
+          <input class="sorteio-jogador" type="text" maxlength="10" autocomplete="off" placeholder="Jogador 4" aria-label="Jogador 4">
+          <button class="btn" type="submit">Sortear</button>
+        </form>
+        <p id="sorteio-resultado" class="aviso" role="status"></p>
+        <button id="usar-sorteio" class="btn" type="button" hidden>Jogar com estas duplas</button>
+      </section>
+      <section class="ajustes-grupo" aria-labelledby="grupo-salvas">
+        <h3 id="grupo-salvas" class="ajustes-grupo-titulo">Duplas salvas</h3>
+        <p class="ajuste-dica">Aparecem como sugestão quando você toca no nome de uma dupla.</p>
+        <p id="duplas-vazio" class="aviso">Nenhuma ainda. Os nomes que você usar ficam guardados aqui.</p>
+        <ul id="duplas-salvas" class="duplas-salvas"></ul>
+      </section>
+    </div>
+
+    <div id="sec-historico" role="tabpanel" aria-labelledby="aba-historico" hidden>
+      <p id="resumo-historico" class="hist-resumo-geral"></p>
+      <details id="estatisticas" class="estatisticas" hidden>
+        <summary>Estatísticas</summary>
+        <div id="estatisticas-corpo"></div>
+      </details>
+      <ol id="lista-historico" class="hist-lista"></ol>
+      <button id="apagar-historico" class="btn" type="button" hidden>Apagar histórico</button>
+      <section class="ajustes-grupo backup" aria-labelledby="grupo-backup" data-so-web>
+        <h3 id="grupo-backup" class="ajustes-grupo-titulo">Backup</h3>
+        <p class="ajuste-dica">Um arquivo com o histórico e as duplas salvas, para levar a outro celular. Os sons gravados não vão junto.</p>
+        <div class="backup-acoes">
+          <button id="exportar-backup" class="btn" type="button">Exportar</button>
+          <button id="importar-backup" class="btn" type="button">Importar</button>
+          <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="aviso-backup" class="aviso" role="status"></p>
+      </section>
+    </div>
   </aside>
 
   <script src="paineis.js"></script>
   <script src="ajustes.js"></script>
+  <script src="cores.js"></script>
+  <script src="compartilhar.js"></script>
+  <script src="duplas.js"></script>
+  <script src="historico.js"></script>
   <script src="sounds.js"></script>
+  <script src="meus-sons.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

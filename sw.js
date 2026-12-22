@@ -3,7 +3,7 @@
 // Versionamento do cache: ao publicar qualquer mudança nos arquivos abaixo,
 // aumente VERSAO. O navegador instala o novo service worker, baixa tudo de novo
 // e apaga o cache antigo; a nova versão aparece na próxima vez que o app abrir.
-const VERSAO = 'v9';
+const VERSAO = 'v14';
 const PREFIXO = 'placar-truco-';
 const CACHE = PREFIXO + VERSAO;
 
@@ -16,8 +16,13 @@ const ARQUIVOS = [
   'styles.css',
   'paineis.js',
   'ajustes.js',
+  'cores.js',
+  'compartilhar.js',
+  'duplas.js',
+  'historico.js',
   'app.js',
   'sounds.js',
+  'meus-sons.js',
   'manifest.webmanifest',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',

@@ -11,7 +11,7 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 
 - Português do Brasil, coloquial de mesa de truco. Frases curtas, sem ponto de exclamação.
 - Caixa de frase: "Nova partida", "Desfazer última jogada", "Sirene de polícia". Nunca TUDO EM MAIÚSCULAS.
-- Nomes de dupla padrão: "Nós" e "Eles". O usuário pode trocar (até 20 caracteres).
+- Nomes de dupla padrão: "Nós" e "Eles". O usuário pode trocar (até 24 caracteres).
 - Os valores dos botões são sinal + número (`+3`). Abaixo, o nome da jogada em minúsculas: truco (+3), seis (+6), nove (+9), doze (+12). O +1 não leva legenda.
 - O botão de correção é `−1`, com o sinal de menos tipográfico (U+2212), nunca o hífen. Não leva legenda.
 - Confirmações dizem a consequência: "Começar uma nova partida? O placar atual será zerado."
@@ -68,6 +68,7 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 - `desfazer` e `nova-partida` vêm do app. `editar`, `espada`, `sirene` e `trofeu` substituem os caracteres ✎ ⚔️ 🚨 🏆 que o app usava.
 - `sons` (alto-falante, abre o menu de sons), `alfinete` (fixar na barra), `fechar`, `telefone` (telefone antigo de mesa) e `trombone` entraram com o menu de sons; depois vieram `tambor` (caixa com baquetas), `buzina` ("X" de resposta errada) e `tensao` (triângulo de alerta). Estão em `icones/` nesta pasta.
 - `desfazer` hoje só aparece no cartão de vitória ("Desfazer última jogada").
+- `cartas`, `compartilhar`, `microfone` (sons gravados) e `lixeira` (apagar som) seguem o mesmo traço.
 - `ajustes` (três linhas finas, o "menu sanduíche", com traço 1.8 em vez de 2.2) abre a barra lateral de ajustes.
 - O ícone do app (duas cartas, com o 4 de paus por cima) está em `assets/App`.
 
@@ -75,13 +76,42 @@ Placar de Truco é um app de mesa: o celular fica deitado entre as cartas e as p
 
 - Retrato: os dois painéis empilhados. Paisagem: lado a lado. A barra inferior fica sempre embaixo, respeitando `safe-area-inset`.
 - Ordem da barra: menu de sons à esquerda (só o ícone `sons`, largura `alvo-botao`), os até 2 sons fixados no meio, Nova partida à direita. Não há Desfazer na barra: correções são pelo `−1` de cada dupla.
-- Botão de ajustes: fora da barra, flutuando no canto superior esquerdo (`espaco-4` da borda e da área segura), quadrado de `alvo-min`, sem fundo, ícone `ajustes` (três linhas finas, traço 1.8) em `texto-suave` com opacidade 0,75. Ao tocar, ou com a barra lateral aberta, fica opaco, com fundo `elevado`. O topo de cada painel reserva `alvo-min` dos dois lados, para o nome da dupla nunca passar por baixo dele.
+- Botão do menu: fora da barra, no canto superior esquerdo do painel de Nós, quadrado de `alvo-min`, sem fundo, ícone `ajustes` (três linhas finas, traço 1.8) em `texto-suave` com opacidade 0,75. Ao tocar, ou com a barra lateral aberta, fica opaco, com fundo `elevado`. O topo de cada painel reserva `alvo-min` dos dois lados, para o nome da dupla nunca passar por baixo dele.
 - Ajustes: barra lateral flutuante que entra pela esquerda (desliza `espaco-8` e aparece em 220ms), com a altura da tela menos `espaco-3` em cima e embaixo, até 360px de largura e sempre deixando uma faixa do placar visível à direita, sob o `veu`. Mesmo cartão do menu de sons (`painel`, borda `linha`, `raio-xl`, sombra `cartao`) e mesmo comportamento (Esc, X, toque no véu, foco). Grupos separados por um filete `linha`, com título em `texto-suave` 13px: Partida (pontos para vencer, com − e +), Aparência (tema), Som (volume), Mesa (chaves de vibrar e tela ligada), e "Restaurar padrões" no fim.
 - Controles dos ajustes: − e + são quadrados de `alvo-min` com `relevo`, e o número entre eles usa `numeros` 32px; a escolha de tema é um grupo de 3 botões sobre `fundo`, e o escolhido fica `elevado` com `relevo`; o volume é um `input range` com `accent-color: texto`; as chaves liga/desliga ocupam a linha inteira (alvo grande), e ligadas ficam com o trilho em `texto` e a bolinha em `fundo`. Quando falta largura, o controle desce para baixo do texto.
 - Botões de ponto: linha de cima com `−1` (1 coluna) e `+1` (3 colunas, fundo `cor-suave`); linha de baixo com +3, +6, +9 e +12.
 - Em telas com menos de 520px de largura, botões de som empilham ícone sobre rótulo e as ações ficam com 62px; com 360px ou menos, ações com 56px.
 - Menu de sons: painel que sobe de baixo (`painel`, borda `linha`, `raio-xl`, sombra `cartao`, até 560px de largura) sobre o `veu`. Título "Sons", dica "Toque para tocar. Use o alfinete para deixar até 2 sons na barra." e uma linha por som: botão de tocar (ícone + nome, altura `alvo-botao`) e o alfinete (quadrado de `alvo-botao`). Alfinete fixado fica invertido: fundo `texto`, ícone `fundo`. No máximo 2 fixados; fixar um terceiro tira o fixado há mais tempo. Em telas largas, duas colunas.
 - Nada de rolar a página, selecionar texto ou menu de toque longo na tela de jogo.
+
+## Avisos do placar
+
+- Mão de onze (a 1 ponto de vencer): o `selo` toma o lugar da `marca` (pílula em `cor`, texto `cor-on`, 13px), o painel ganha borda `cor-texto` e um degradê de `cor-suave` até 45% da altura, e nome e vitórias passam para `texto`. Textos: "Mão de onze", "Mão de ferro" (as duas duplas) ou "Falta 1 ponto" quando o alvo não é 12.
+- Canto superior direito do painel (quadrado de `alvo-min`): troféu e vitórias da noite em `texto-suave`, só se houver partida hoje; numa série, bolinhas de 10px em `cor-texto`, cheias a cada vitória.
+- Quem dá as cartas (opcional): ícone `cartas` e o nome, à esquerda do número, em `cor-texto` 12px. É um botão: tocar passa para o próximo.
+- Frente a frente (opcional, só em retrato): Eles em cima, girado 180°; Nós embaixo, com o botão do menu. Ao editar o nome, o painel desvira.
+- Vitória: o rótulo vira "Capote de", "Virada de" ou "Melhor de 3 vencida por" em `cor-texto` nos casos especiais, com uma linha de detalhe em `texto-suave` sob o placar.
+- Imagem para compartilhar: 1080 x 1080, com as cores do tema ativo e borda na cor de quem venceu.
+
+## Mão de ferro no escuro
+
+Com as duas duplas a 1 ponto (ligado por padrão, dá para desligar), só o placar e a barra mudam; o menu segue o tema.
+
+- Fundo preto nos dois temas, painéis quase pretos, bordas neutras e cores das duplas apagadas (`--nos-ferro`, `--eles-ferro`). Texto sempre com contraste de 4,5 ou mais.
+- Ficam só o −1 e o +1: nessa mão não se pede truco.
+- Abertura de 2,6 s em tela preta: "Mão de ferro" e "No escuro. Ninguém vê as cartas." Um toque fecha e não marca ponto. Não repete ao reabrir o app.
+- O número pulsa devagar (4 s), menos com "reduzir movimento". Na vitória, a luz volta.
+
+## Cores das duplas
+
+- Amarelo (Nós) e azul (Eles) são o padrão. Em Ajustes, uma roda por dupla: matiz no ângulo, força no raio (200px, pino de 32px).
+- A pessoa escolhe uma cor só. `cores.js` calcula `cor-texto`, `cor-suave`, `cor-ativo`, `cor-on` e `cor-ferro` para os dois temas e ajusta a luz até o contraste chegar a 4,5. Por isso um azul muito escuro aparece um pouco mais claro que na roda.
+- Se as duas cores forem parecidas, o app avisa, mas não impede.
+
+## Menu e histórico
+
+- O botão de três linhas abre o menu lateral, com abas (`role="tablist"`, setas ← → trocam de aba) sob o título "Menu": Ajustes, Duplas e Histórico. As abas usam o mesmo visual do grupo de tema (aba ativa `elevado` com `relevo` sobre `fundo`).
+- Histórico: resumo em `texto-suave` ("12 partidas. Vitórias: Nós 7 · Eles 5") e uma lista de cartões `elevado`. Cada cartão mostra o placar final em `numeros` (o número de quem venceu na cor da dupla) e, embaixo, data, duração e o alvo quando não for 12. Tocando, abre as jogadas como fichas pequenas em `cor-suave` da dupla que marcou (`+3`, `−1`…) e "Apagar esta partida". No fim, "Apagar histórico". As duas exclusões pedem confirmação.
 
 ## Usando este sistema
 

@@ -20,8 +20,31 @@ empacotado com o Capacitor (veja "App Android").
 - Com a partida em andamento, a tela fica sempre ligada (Screen Wake Lock, quando o
   navegador suporta) e os botões de ponto vibram de leve (Android). Os dois podem ser
   desligados nos ajustes.
-- **Ajustes** (ícone de três linhas, no canto superior esquerdo): barra lateral flutuante com
-  pontos para vencer, tema (Automático, Escuro ou Claro), volume dos efeitos, vibração, tela
+- **Avisos:** a 1 ponto de vencer aparece "Mão de onze"; com as duas duplas assim, "Mão de ferro".
+- **Placar da noite:** no canto de cada painel, as vitórias de hoje entre as duas duplas (a noite
+  vira às 6h da manhã). Numa **série** (melhor de 3 ou de 5), o canto mostra bolinhas.
+- **Vitória:** avisa capote (o outro lado zerado) e virada (esteve perdendo por metade dos pontos
+  ou mais). "Compartilhar" manda uma imagem do resultado; onde não há essa opção, baixa a imagem.
+  Dá para escolher um som que toca sozinho no fim da partida.
+- **Histórico**: cada partida terminada entra no histórico (só no aparelho, `truco:historico`) com
+  data, duração, nomes, placar, vencedor e as jogadas; se a vitória for desfeita, ela sai. A aba tem
+  também **estatísticas** e **backup** (exportar e importar um arquivo, que junta sem duplicar).
+  Continua guardado ao fechar o app. Atenção: no Safari do iPhone **sem instalar o app**, o navegador
+  pode apagar os dados de um site que ficou 7 dias sem ser aberto; instalado na tela inicial, não.
+- **Duplas:** os nomes usados viram sugestão ao editar um nome. O sorteio divide quatro jogadores em
+  duplas e diz quem começa dando as cartas.
+- **Sons gravados:** no menu de sons, "Gravar um som" ou "Usar um arquivo" (até 15 s cada, 12 no
+  total). Ficam no IndexedDB do aparelho e não entram no backup.
+- **Mão de ferro no escuro:** com as duas duplas a 1 ponto, a tela escurece e ficam só o −1 e o +1
+  (nessa mão não se pede truco). Vem ligado; dá para desligar no menu.
+- **Cores das duplas:** uma roda de cor para cada dupla em Ajustes. O app calcula os outros tons para
+  o texto continuar legível nos dois temas. "Voltar às cores originais" traz o amarelo e o azul.
+- **Opcionais** (desligados por padrão): **frente a frente** (com o celular em pé, Eles fica em cima
+  e virado para o outro lado da mesa) e **quem dá as cartas** (passa a cada mão marcada; tocar na
+  marca também passa).
+- No app Android, compartilhar, gravar e backup ficam escondidos: precisam de plugins do Capacitor.
+- **Menu** (ícone de três linhas, no canto superior esquerdo), aba **Ajustes**: barra lateral flutuante com
+  pontos para vencer, série, tema (Automático, Escuro ou Claro), volume dos efeitos, vibração, tela
   ligada e "Restaurar padrões". Ficam salvos no aparelho (`truco:ajustes`). Mudar os pontos
   para vencer vale também para a partida em andamento: se baixar para menos do que uma dupla
   já tem, a partida termina na hora (e o Desfazer da vitória continua valendo); se as duas
@@ -179,7 +202,12 @@ tokens.css             tokens do design system (cores dos temas, espaços, raios
                        gerado de design/tokens.json, não edite à mão
 styles.css             visual dos componentes, só com variáveis de tokens.css
 paineis.js             abrir/fechar dos painéis flutuantes (menu de sons e ajustes)
-ajustes.js             ajustes salvos no aparelho, tema e a barra lateral de ajustes
+ajustes.js             ajustes salvos no aparelho, tema e o menu lateral (abas)
+historico.js           histórico, placar da noite, série, estatísticas, backup e a aba Histórico
+cores.js               roda de cor e os tons calculados de cada dupla
+compartilhar.js        imagem do resultado e downloads
+duplas.js              duplas salvas, sorteio e a aba Duplas
+meus-sons.js           gravação de sons (microfone ou arquivo), guardados no IndexedDB
 app.js                 estado da partida, placar, desfazer, nomes, tela ligada
 sounds.js              lista de sons, sons fixados, volume e reprodução (Web Audio)
 sw.js                  service worker: cache para uso offline, com versão
@@ -217,8 +245,8 @@ npm test
 ```
 
 Usam o Microsoft Edge instalado no PC (o `playwright-core` não baixa navegador; para usar o
-Chrome: `$env:NAVEGADOR="chrome"; npm test`). O próprio teste sobe um servidor local e confere,
-em cerca de 1 minuto:
+Chrome: `$env:NAVEGADOR="chrome"; npm test`). O próprio teste sobe um servidor local e roda os
+grupos ao mesmo tempo, em menos de 1 minuto (`npm test -- placar sons` roda só esses):
 
 - **placar:** 10 + 3 = 13 e 10 + 6 = 16 encerram, desfazer na vitória, −1, nomes, nova partida,
   salvamento ao recarregar;
@@ -226,6 +254,8 @@ em cerca de 1 minuto:
 - **sons:** todos decodificam, tocam e param, menu de sons, fixar (sai o mais antigo), fechar sem
   marcar ponto;
 - **ajustes:** pontos para vencer, tema claro/automático, volume, vibração, restaurar padrões;
+- **recursos da partida:** mão de onze, placar da noite, série, quem dá as cartas, frente a frente, cores, mão no escuro;
+- **vitória, gravação, duplas, estatísticas e backup;**
 - **app nativo (simulado):** vibração e tela ligada pelos plugins, sem service worker;
 - **acessibilidade:** anel de foco, nenhum emoji, `aria-label` dos botões;
 - **offline e instalação:** service worker com todos os arquivos, instalável, e o app abrindo

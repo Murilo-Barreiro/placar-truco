@@ -88,7 +88,7 @@ Primeira versão: placar para duas duplas com +1, truco, seis, nove e doze, desf
 ### Segurança dos dados
 
 - O app coleta ou compartilha algum dos tipos de dados exigidos? **Não**.
-  O placar e os nomes ficam só no aparelho e não são transmitidos, então não contam como "coleta"
+  O placar, os nomes e o histórico ficam só no aparelho e não são transmitidos, então não contam como "coleta"
   para o Google. Com isso o formulário termina aqui.
 
 ## Antes de enviar

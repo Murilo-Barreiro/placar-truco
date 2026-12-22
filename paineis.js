@@ -9,10 +9,10 @@ const Paineis = (() => {
   const resto = () => [
     document.getElementById('placar'),
     document.querySelector('.barra'),
-    document.getElementById('abrir-ajustes'), // fica fora da barra, no canto superior esquerdo
+    document.getElementById('abrir-ajustes'),
   ];
 
-  function registrar({ botao, painel, fundo, fechar, primeiroFoco }) {
+  function registrar({ botao, painel, fundo, fechar, primeiroFoco, aoFechar }) {
     if (!botao || !painel || !fundo || !fechar) return null;
     const p = {};
 
@@ -35,6 +35,7 @@ const Paineis = (() => {
       resto().forEach((el) => { if (el) el.inert = false; });
       if (aberto === p) aberto = null;
       if (devolverFoco) botao.focus({ preventScroll: true });
+      if (aoFechar) aoFechar();
     };
 
     botao.addEventListener('click', () => (aberto === p ? p.fechar() : p.abrir()));
@@ -47,5 +48,6 @@ const Paineis = (() => {
     if (e.key === 'Escape' && aberto) aberto.fechar();
   });
 
-  return { registrar };
+  // Fecha o painel aberto, se houver (ex.: depois de "Jogar com estas duplas")
+  return { registrar, fechar: () => { if (aberto) aberto.fechar(); } };
 })();

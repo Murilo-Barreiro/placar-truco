@@ -6,10 +6,15 @@
 // estragado no armazenamento volta ao padrão em vez de quebrar o app.
 const Ajustes = (() => {
   const CHAVE = 'truco:ajustes';
-  const PADRAO = Object.freeze({ alvo: 12, tema: 'escuro', volume: 1, vibrar: true, telaLigada: true });
+  const PADRAO = Object.freeze({
+    alvo: 12, serie: 0, tema: 'escuro', volume: 1, somVitoria: '',
+    vibrar: true, telaLigada: true, frente: false, cartas: false, maoEscura: true,
+    corNos: '', corEles: '', // '' = cor do design system (tokens.css)
+  });
   const ALVO_MIN = 3;
   const ALVO_MAX = 30;
   const TEMAS = ['auto', 'escuro', 'claro'];
+  const SERIES = [0, 3, 5]; // 0 = partidas avulsas
 
   function validar(v) {
     const o = { ...PADRAO };
@@ -17,8 +22,10 @@ const Ajustes = (() => {
     if (Number.isInteger(v.alvo) && v.alvo >= ALVO_MIN && v.alvo <= ALVO_MAX) o.alvo = v.alvo;
     if (TEMAS.includes(v.tema)) o.tema = v.tema;
     if (typeof v.volume === 'number' && v.volume >= 0 && v.volume <= 1) o.volume = v.volume;
-    if (typeof v.vibrar === 'boolean') o.vibrar = v.vibrar;
-    if (typeof v.telaLigada === 'boolean') o.telaLigada = v.telaLigada;
+    if (SERIES.includes(v.serie)) o.serie = v.serie;
+    if (typeof v.somVitoria === 'string' && v.somVitoria.length <= 64) o.somVitoria = v.somVitoria;
+    ['vibrar', 'telaLigada', 'frente', 'cartas', 'maoEscura'].forEach((k) => { if (typeof v[k] === 'boolean') o[k] = v[k]; });
+    ['corNos', 'corEles'].forEach((k) => { if (/^#[0-9a-f]{6}$/.test(v[k])) o[k] = v[k]; });
     return o;
   }
 
@@ -65,9 +72,14 @@ const Ajustes = (() => {
   aplicar();
   midia.addEventListener('change', () => { if (Ajustes.valores.tema === 'auto') aplicar(); });
   Ajustes.aoMudar((chave) => { if (chave === 'tema') aplicar(); });
+
+  // Frente a frente: o CSS gira o painel de cima quando o <html> tem data-frente
+  const aplicarFrente = () => document.documentElement.toggleAttribute('data-frente', Ajustes.valores.frente);
+  aplicarFrente();
+  Ajustes.aoMudar((chave) => { if (chave === 'frente') aplicarFrente(); });
 })();
 
-// ---------- Barra lateral de ajustes ----------
+// ---------- Menu lateral (abas Ajustes, Duplas e Histórico) ----------
 (function () {
   const $ = (id) => document.getElementById(id);
   const painel = $('painel-ajustes');
@@ -78,6 +90,28 @@ const Ajustes = (() => {
     painel,
     fundo: $('painel-ajustes-fundo'),
     fechar: $('fechar-ajustes'),
+    primeiroFoco: () => painel.querySelector('[role="tab"][aria-selected="true"]'),
+  });
+
+  // Abas: clique ou setas ← → (padrão de abas acessíveis); só a aba ativa entra no Tab
+  const abas = [...painel.querySelectorAll('[role="tab"]')];
+  function ativarAba(aba, focar) {
+    abas.forEach((a) => {
+      const ativa = a === aba;
+      a.setAttribute('aria-selected', String(ativa));
+      a.tabIndex = ativa ? 0 : -1;
+      $(a.getAttribute('aria-controls')).hidden = !ativa;
+    });
+    painel.scrollTop = 0;
+    if (focar) aba.focus();
+  }
+  abas.forEach((a, i) => {
+    a.addEventListener('click', () => ativarAba(a, false));
+    a.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      ativarAba(abas[(i + (e.key === 'ArrowRight' ? 1 : abas.length - 1)) % abas.length], true);
+    });
   });
 
   const ui = {
@@ -85,6 +119,7 @@ const Ajustes = (() => {
     mais: $('alvo-mais'),
     alvo: $('alvo-valor'),
     temas: [...painel.querySelectorAll('[data-tema]')],
+    series: [...painel.querySelectorAll('[data-serie]')],
     volume: $('volume'),
     volumeValor: $('volume-valor'),
     chaves: [...painel.querySelectorAll('[data-ajuste]')],
@@ -94,6 +129,7 @@ const Ajustes = (() => {
   ui.menos.addEventListener('click', () => Ajustes.definir('alvo', Ajustes.valores.alvo - 1));
   ui.mais.addEventListener('click', () => Ajustes.definir('alvo', Ajustes.valores.alvo + 1));
   ui.temas.forEach((b) => b.addEventListener('click', () => Ajustes.definir('tema', b.dataset.tema)));
+  ui.series.forEach((b) => b.addEventListener('click', () => Ajustes.definir('serie', Number(b.dataset.serie))));
   ui.volume.addEventListener('input', () => Ajustes.definir('volume', Number(ui.volume.value) / 100));
   ui.chaves.forEach((b) => b.addEventListener('click', () => {
     Ajustes.definir(b.dataset.ajuste, !Ajustes.valores[b.dataset.ajuste]);
@@ -107,6 +143,7 @@ const Ajustes = (() => {
     ui.menos.disabled = v.alvo <= Ajustes.ALVO_MIN;
     ui.mais.disabled = v.alvo >= Ajustes.ALVO_MAX;
     ui.temas.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === v.tema)));
+    ui.series.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.serie) === v.serie)));
     const pct = Math.round(v.volume * 100);
     if (document.activeElement !== ui.volume) ui.volume.value = pct;
     ui.volumeValor.textContent = pct === 0 ? 'Mudo' : `${pct}%`;

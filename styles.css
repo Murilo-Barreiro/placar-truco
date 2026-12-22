@@ -6,6 +6,7 @@
 /* ---------- Base ---------- */
 
 * { box-sizing: border-box; }
+[hidden], html.nativo [data-so-web] { display: none !important; } /* vale mesmo onde a classe define display */
 
 html, body {
   margin: 0;
@@ -355,7 +356,10 @@ button:disabled {
   .vitoria { overflow-y: auto; } /* garantia em telas muito baixas */
   .cartao { width: min(100%, calc(560px + 2 * var(--espaco-6) + 4px)); padding: var(--espaco-5) var(--espaco-6); }
   .trofeu { width: 32px; height: 32px; }
-  .acoes-vitoria { grid-template-columns: 1fr 1fr; }
+  .acoes-vitoria { grid-template-columns: 1fr 1fr; gap: var(--espaco-4); }
+  .acoes-vitoria .primario { grid-column: 1 / -1; }
+  .rotulo { margin-top: 0; }
+  .final, .vitoria-extra { margin-bottom: var(--espaco-4); }
 }
 
 /* ---------- Barra inferior: menu de sons, sons fixados, nova partida ---------- */
@@ -438,13 +442,13 @@ button:disabled {
   to   { box-shadow: 0 0 0 5px var(--halo-tocando); }
 }
 
-/* Botão de ajustes: canto superior esquerdo, flutuando sobre o painel de cima.
-   Discreto (cinza e meio transparente) para não competir com o placar; acende ao tocar. */
+/* Botão do menu: canto superior esquerdo do painel de Nós. Discreto (cinza e meio
+   transparente) para não competir com o placar; acende ao tocar. */
 .abrir-ajustes {
-  position: fixed;
-  z-index: 5; /* acima do placar, abaixo do véu da vitória e dos painéis */
-  top: calc(env(safe-area-inset-top) + var(--espaco-4));
-  left: calc(env(safe-area-inset-left) + var(--espaco-4));
+  position: absolute;
+  z-index: 1;
+  top: var(--espaco-1);
+  left: var(--espaco-1);
   width: var(--alvo-min);
   height: var(--alvo-min);
   display: grid;
@@ -632,6 +636,7 @@ button:disabled {
 /* Em telas estreitas, o controle desce para a linha de baixo em vez de espremer o texto */
 .ajuste:not(.interruptor) { flex-wrap: wrap; row-gap: var(--espaco-4); }
 .ajuste-texto { flex: 1 1 10em; display: flex; flex-direction: column; gap: var(--espaco-1); min-width: 0; }
+.ajuste-coluna > .ajuste-texto { flex: none; } /* em coluna, os 10em virariam altura */
 .ajuste-nome { font-size: 16px; font-weight: 700; line-height: 1.25; }
 .ajuste-dica { color: var(--texto-suave); font-size: 13px; line-height: 1.3; }
 .ajuste-linha { display: flex; align-items: baseline; justify-content: space-between; }
@@ -689,6 +694,31 @@ button:disabled {
   color: var(--texto);
 }
 
+/* Cores das duplas: botões com a amostra e a roda (matiz no ângulo, força no raio) */
+.cores-duplas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-3); }
+.cores-duplas [aria-expanded="true"] { background: var(--pressionado); box-shadow: none; }
+.amostra { flex: none; width: 24px; height: 24px; border-radius: var(--raio-pill); background: var(--cor); }
+.roda-caixa { display: flex; flex-direction: column; align-items: center; gap: var(--espaco-5); padding: var(--espaco-6) 0 var(--espaco-3); text-align: center; }
+.roda {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: var(--raio-pill);
+  background: radial-gradient(closest-side, #fff, transparent), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  touch-action: none; /* arrastar na roda não rola o menu */
+  cursor: crosshair;
+}
+.roda-pino {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #fff;
+  border-radius: var(--raio-pill);
+  box-shadow: 0 0 0 2px #000;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 /* Volume */
 .faixa {
   width: 100%;
@@ -734,6 +764,312 @@ button:disabled {
 .interruptor[aria-checked="true"] .chave::after { transform: translateX(20px); background: var(--fundo); }
 
 #restaurar-ajustes { margin-top: var(--espaco-3); }
+
+/* ---------- Abas do menu (Ajustes | Duplas | Histórico) ---------- */
+
+.abas {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espaco-2);
+  padding: var(--espaco-2);
+  margin-bottom: var(--espaco-4);
+  border-radius: var(--raio-md);
+  background: var(--fundo);
+}
+.abas [role="tab"] {
+  min-height: var(--alvo-min);
+  border-radius: var(--raio-sm);
+  background: none;
+  color: var(--texto-suave);
+  font-size: 15px;
+  font-weight: 700;
+}
+.abas [aria-selected="true"] {
+  background: var(--elevado);
+  box-shadow: var(--relevo);
+  color: var(--texto);
+}
+.painel-ajustes .painel-topo { margin-bottom: var(--espaco-4); }
+
+/* ---------- Histórico ---------- */
+
+.hist-resumo-geral {
+  margin: var(--espaco-2) 0 var(--espaco-5);
+  color: var(--texto-suave);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.hist-lista {
+  list-style: none;
+  margin: 0 0 var(--espaco-5);
+  padding: 0;
+  display: grid;
+  gap: var(--espaco-3);
+}
+.hist-item { border-radius: var(--raio-md); background: var(--elevado); }
+.hist-resumo {
+  width: 100%;
+  min-height: var(--alvo-botao);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espaco-1);
+  padding: var(--espaco-4) var(--espaco-5);
+  border-radius: var(--raio-md);
+  background: none;
+  color: var(--texto);
+  text-align: left;
+}
+.hist-resumo:active { background: var(--pressionado); }
+.hist-placar {
+  font-family: var(--font-numeros);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hist-placar b { font-weight: 800; color: var(--cor-texto); }
+.hist-meta { color: var(--texto-suave); font-size: 13px; line-height: 1.3; }
+.hist-detalhes { padding: 0 var(--espaco-5) var(--espaco-5); }
+.hist-detalhes-titulo {
+  margin: 0 0 var(--espaco-3);
+  color: var(--texto-suave);
+  font-size: 13px;
+  font-weight: 700;
+}
+.hist-jogadas {
+  list-style: none;
+  margin: 0 0 var(--espaco-5);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+/* Uma ficha por jogada, na cor da dupla que marcou */
+.hist-jogada {
+  min-width: 2.6em;
+  padding: var(--espaco-1) var(--espaco-3);
+  border-radius: var(--raio-sm);
+  background: var(--cor-suave);
+  color: var(--texto);
+  font-family: var(--font-numeros);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.hist-acao { min-height: var(--alvo-min); font-size: 15px; background: var(--pressionado); }
+.hist-acao + .hist-acao { margin-top: var(--espaco-3); }
+
+/* ---------- Avisos do placar: mão de onze, vitórias, quem dá as cartas ---------- */
+
+/* O selo toma o lugar da marca da dupla enquanto houver aviso */
+.selo:empty { display: none; }
+.selo:not(:empty) {
+  padding: var(--espaco-1) var(--espaco-5);
+  border-radius: var(--raio-pill);
+  background: var(--cor);
+  color: var(--cor-on);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.dupla.onze .marca { display: none; }
+.dupla.onze .nome, .dupla.onze .vitorias { color: var(--texto); } /* contraste sobre o fundo colorido */
+.dupla.onze {
+  border-color: var(--cor-texto);
+  background: linear-gradient(var(--cor-suave), var(--painel) 45%);
+}
+
+/* Canto superior direito: vitórias da noite (troféu e número) ou bolinhas da série */
+.vitorias {
+  position: absolute;
+  top: var(--espaco-1);
+  right: var(--espaco-1);
+  width: var(--alvo-min);
+  height: var(--alvo-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-1);
+  color: var(--texto-suave);
+}
+.vitorias .icone { width: 16px; height: 16px; }
+.vitorias b { font-family: var(--font-numeros); font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.vitorias:not(.em-serie) .bolinhas, .em-serie .icone, .em-serie b { display: none; }
+.bolinhas { display: flex; gap: var(--espaco-2); }
+.bolinhas i { width: 10px; height: 10px; border: 2px solid var(--cor-texto); border-radius: var(--raio-pill); }
+.bolinhas .cheia { background: var(--cor-texto); }
+
+/* Quem dá as cartas: ao lado do número */
+/* O número dá lugar à marca, nos dois painéis, para continuarem do mesmo tamanho */
+#placar:has(.cartas:not([hidden])) .pontos { font-size: min(90cqh, 50cqw); }
+.cartas {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: min(80px, 27cqw);
+  min-height: var(--alvo-min);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-1);
+  padding: var(--espaco-1);
+  transform: translateY(-50%);
+  border-radius: var(--raio-md);
+  background: none;
+  color: var(--cor-texto);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.cartas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cartas:active { background: var(--elevado); }
+
+/* ---------- Mão de ferro no escuro (as duas a 1 ponto) ---------- */
+
+/* Tons apagados das duplas; com cor escolhida, cores.js calcula outros */
+:root { --nos-ferro: #a8873e; --eles-ferro: #5c8aa8; }
+
+/* Preto nos dois temas. As variáveis mudam só no placar e na barra: o menu segue o tema. */
+html[data-ferro], html[data-ferro] body { background: #000; }
+html:not([data-ferro]) .so-no-escuro { display: none; } /* explica em Ajustes por que o tema não muda o placar */
+html[data-ferro] #placar, html[data-ferro] .barra, .cortina {
+  --fundo: #000;
+  --painel: #030403;
+  --elevado: #0d0f0e;
+  --pressionado: #1a1d1b;
+  --linha: #1a1d1b;
+  --texto: #c4c9c4;
+  --texto-suave: #868e88;
+  --foco: #eef2ee;
+  --relevo: inset 0 0 0 1px #1a1d1b;
+  color: var(--texto);
+}
+html[data-ferro] .dupla[data-dupla="0"] { --cor: var(--nos-ferro); --cor-texto: var(--nos-ferro); --cor-suave: var(--elevado); --cor-ativo: var(--pressionado); }
+html[data-ferro] .dupla[data-dupla="1"] { --cor: var(--eles-ferro); --cor-texto: var(--eles-ferro); --cor-suave: var(--elevado); --cor-ativo: var(--pressionado); }
+html[data-ferro] .dupla.onze { border-color: var(--linha); background: var(--painel); }
+html[data-ferro] .dupla.onze .nome { color: var(--cor-texto); }
+html[data-ferro] .dupla.onze .vitorias { color: var(--texto-suave); }
+html[data-ferro] .selo { padding: 0; background: none; color: var(--texto-suave); }
+html[data-ferro] .ponto:not([data-valor="1"]):not([data-valor="-1"]) { display: none; } /* nesta mão não se pede truco */
+html[data-ferro] .ponto[data-valor="1"] { color: var(--cor-texto); }
+html[data-ferro] .pontos { animation: respirar 4s ease-in-out infinite; }
+@keyframes respirar { 50% { opacity: .55; } }
+
+.cortina {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-4);
+  padding: var(--espaco-7);
+  background: #000;
+  text-align: center;
+  animation: cortina 2.6s ease-in-out forwards;
+}
+.cortina b { font-family: var(--font-numeros); font-size: clamp(44px, 14vmin, 88px); font-weight: 800; line-height: 1; }
+.cortina span { color: var(--texto-suave); font-size: 18px; }
+@keyframes cortina { 0% { opacity: 0; } 18%, 72% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Frente a frente: com o celular em pé, Eles vai para cima e de cabeça para baixo.
+   Ao editar o nome, o painel desvira para dar para digitar. */
+@media (orientation: portrait) {
+  html[data-frente] .dupla[data-dupla="1"] { order: -1; transform: rotate(180deg); }
+  html[data-frente] .dupla[data-dupla="1"]:has(.nome-edicao) { transform: none; }
+}
+
+/* ---------- Sugestões ao editar o nome ---------- */
+
+.nome-edicao { position: relative; z-index: 3; width: min(100%, 14em); }
+.nome-edicao .nome-input { width: 100%; }
+.sugestoes {
+  position: absolute;
+  top: calc(100% + var(--espaco-2));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% + 2 * var(--alvo-min));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espaco-3);
+  padding: var(--espaco-4);
+  transform: translateX(-50%);
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-md);
+  box-shadow: var(--cartao);
+}
+.sugestoes button {
+  min-height: var(--alvo-min);
+  padding: var(--espaco-2) var(--espaco-5);
+  border-radius: var(--raio-sm);
+  background: var(--elevado);
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Vitória: capote, virada, série ---------- */
+
+.rotulo.especial { color: var(--cor-texto); font-weight: 700; }
+.vitoria-extra { margin: calc(-1 * var(--espaco-4)) 0 var(--espaco-6); color: var(--texto-suave); font-size: 15px; line-height: 1.4; }
+.vitoria-extra:empty { display: none; }
+
+/* ---------- Campos, avisos e listas do menu ---------- */
+
+.campo { display: flex; flex-direction: column; gap: var(--espaco-3); }
+.ajuste + .campo, .ajuste + .ajuste-coluna { margin-top: var(--espaco-6); }
+.campo input, .campo select, .sorteio-jogador {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--alvo-min);
+  padding: var(--espaco-2) var(--espaco-5);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-md);
+  background: var(--elevado);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px; /* >= 16px evita o zoom automático do iOS */
+  -webkit-user-select: text;
+  user-select: text;
+}
+.sorteio-jogador::placeholder { color: var(--texto-suave); opacity: 1; }
+.aviso { margin: var(--espaco-4) 0; color: var(--texto); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.aviso:empty { display: none; }
+.sorteio, .backup-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-3); }
+.sorteio .btn { grid-column: 1 / -1; }
+.backup-acoes { margin-top: var(--espaco-5); }
+.backup .ajuste-dica, #sec-duplas .ajuste-dica { margin: 0; }
+.backup { margin-top: var(--espaco-6); }
+.duplas-salvas { list-style: none; margin: var(--espaco-4) 0 0; padding: 0; }
+.dupla-salva { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--linha); font-weight: 700; }
+.dupla-salva span { min-width: 0; overflow-wrap: anywhere; }
+
+.meus-sons { margin-top: var(--espaco-6); padding-top: var(--espaco-5); border-top: 1px solid var(--linha); }
+.meus-sons-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-3); }
+.meus-sons .btn { padding: var(--espaco-3) var(--espaco-4); font-size: 16px; }
+.btn.gravando { background: var(--tocando); color: var(--on-tocando); }
+.novo-som { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espaco-3); margin-top: var(--espaco-5); }
+.novo-som .campo { grid-column: 1 / -1; font-weight: 700; }
+
+/* ---------- Estatísticas ---------- */
+
+.estatisticas { margin-bottom: var(--espaco-5); border-radius: var(--raio-md); background: var(--elevado); }
+.estatisticas summary { min-height: var(--alvo-min); padding: var(--espaco-5); border-radius: var(--raio-md); font-weight: 700; line-height: 1.5; cursor: pointer; }
+#estatisticas-corpo { padding: 0 var(--espaco-5) var(--espaco-5); }
+.est-geral { margin: 0; }
+.est-geral dt { color: var(--texto-suave); font-size: 13px; }
+.est-geral dd { margin: 0 0 var(--espaco-4); font-weight: 700; overflow-wrap: anywhere; }
+.est-dupla { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espaco-1) var(--espaco-4); padding: var(--espaco-4) 0; border-top: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+.est-dupla b { overflow-wrap: anywhere; }
+.est-dupla small { flex-basis: 100%; color: var(--texto-suave); font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
